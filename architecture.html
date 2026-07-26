@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arham Fintech Assessment — Architecture</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --panel-2: #f8f9fd;
+    --ink: #16192b;
+    --ink-2: #4a5069;
+    --ink-3: #7c8299;
+    --line: #e2e6f0;
+    --line-2: #ccd3e4;
+    --brand: #465ff1;
+    --brand-soft: #eaeeff;
+    --green: #0f9f6e;
+    --green-soft: #e6f6f0;
+    --orange: #e87b26;
+    --orange-soft: #fdf0e5;
+    --purple: #8b5cf6;
+    --purple-soft: #f2ecfe;
+    --red: #dc5461;
+    --red-soft: #fdecee;
+    --teal: #14b8a6;
+    --teal-soft: #e0f5f2;
+    --shadow: 0 1px 2px rgba(22, 25, 43, .05), 0 12px 28px -18px rgba(22, 25, 43, .28);
+    --radius: 14px;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0c0f1a;
+    --panel: #141928;
+    --panel-2: #1a2032;
+    --ink: #eef1f8;
+    --ink-2: #b3bacd;
+    --ink-3: #7f879e;
+    --line: #262d42;
+    --line-2: #333c56;
+    --brand: #7b8dff;
+    --brand-soft: #1e2544;
+    --green: #34d399;
+    --green-soft: #10291f;
+    --orange: #f5a35a;
+    --orange-soft: #2c2013;
+    --purple: #a78bfa;
+    --purple-soft: #221a3a;
+    --red: #f2707d;
+    --red-soft: #2d1720;
+    --teal: #2dd4bf;
+    --teal-soft: #0f2a27;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 18px 34px -20px rgba(0, 0, 0, .8);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14.5px;
+    line-height: 1.62;
+    letter-spacing: -0.006em;
+  }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 34px 26px 72px; }
+
+  /* ---------- header ---------- */
+  header.masthead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 30px;
+  }
+  .brandline { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(140deg, var(--brand), #8b5cf6);
+    display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 15px; letter-spacing: -.03em;
+    box-shadow: 0 6px 16px -8px var(--brand);
+  }
+  .brandline span { font-weight: 600; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.2; letter-spacing: -.028em; font-weight: 680; }
+  .subtitle { margin: 0; color: var(--ink-2); max-width: 68ch; }
+  .meta { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+  .meta b { color: var(--ink-2); font-weight: 600; }
+
+  .toggle {
+    border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2);
+    border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 12.5px;
+    cursor: pointer; transition: .16s ease; margin-bottom: 6px;
+  }
+  .toggle:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* ---------- sections ---------- */
+  section { margin-bottom: 34px; }
+  .sec-head { display: flex; align-items: baseline; gap: 11px; margin-bottom: 14px; }
+  .sec-num {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .06em;
+    color: var(--brand); background: var(--brand-soft);
+    border-radius: 6px; padding: 3px 8px;
+  }
+  h2 { margin: 0; font-size: 19px; font-weight: 660; letter-spacing: -.018em; }
+  .sec-sub { margin: -6px 0 16px; color: var(--ink-3); font-size: 13.5px; }
+
+  p { margin: 0 0 12px; }
+  p:last-child { margin-bottom: 0; }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: .865em; background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
+    color: var(--ink); white-space: nowrap;
+  }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+
+  /* ---------- overview strip ---------- */
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .chip { padding: 15px 17px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  .chip .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
+  .chip .v { font-size: 21px; font-weight: 660; letter-spacing: -.02em; margin-top: 3px; }
+  .chip .n { font-size: 12.5px; color: var(--ink-3); }
+
+  /* ---------- diagram ---------- */
+  .diagram-wrap { padding: 20px 18px 12px; overflow-x: auto; }
+  svg.arch { display: block; width: 100%; min-width: 880px; height: auto; }
+  .lane { fill: var(--panel-2); stroke: var(--line); stroke-dasharray: 5 4; }
+  .lane-label { fill: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .box { fill: var(--panel); stroke: var(--line-2); }
+  .box-title { fill: var(--ink); font-size: 14px; font-weight: 660; }
+  .box-sub { fill: var(--ink-3); font-size: 11px; }
+  .item { fill: var(--ink-2); font-size: 11.5px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 11px; fill: var(--ink-2); }
+  .flow { stroke: var(--line-2); stroke-width: 1.6; fill: none; }
+  .flow-b { stroke: var(--brand); stroke-width: 1.8; fill: none; }
+  .flow-g { stroke: var(--green); stroke-width: 1.8; fill: none; }
+  .flow-lbl { fill: var(--ink-2); font-size: 11px; font-weight: 560; }
+  .flow-lbl-b { fill: var(--brand); font-size: 11px; font-weight: 600; }
+  .flow-lbl-g { fill: var(--green); font-size: 11px; font-weight: 600; }
+  .head-b { fill: var(--brand); }
+  .head-g { fill: var(--green); }
+  .head-n { fill: var(--line-2); }
+  .accent-brand { fill: var(--brand); }
+  .accent-green { fill: var(--green); }
+  .accent-orange { fill: var(--orange); }
+  .accent-purple { fill: var(--purple); }
+  .port { fill: var(--brand-soft); stroke: none; }
+  .port-t { fill: var(--brand); font-size: 10.5px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+
+  /* ---------- ER diagram ---------- */
+  svg.er { display: block; width: 100%; min-width: 760px; height: auto; }
+  .er-box { fill: var(--panel); stroke: var(--line-2); }
+  .er-box.dashed { stroke-dasharray: 5 4; }
+  .er-head-b { fill: var(--brand-soft); }  .er-title-b { fill: var(--brand); }
+  .er-head-g { fill: var(--green-soft); }  .er-title-g { fill: var(--green); }
+  .er-head-o { fill: var(--orange-soft); } .er-title-o { fill: var(--orange); }
+  .er-head-p { fill: var(--purple-soft); } .er-title-p { fill: var(--purple); }
+  .er-head-t { fill: var(--teal-soft); }   .er-title-t { fill: var(--teal); }
+  .er-title-b, .er-title-g, .er-title-o, .er-title-p, .er-title-t {
+    font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .er-field { font-family: ui-monospace, Consolas, monospace; font-size: 11px; fill: var(--ink-2); }
+  .er-pk { font-weight: 700; fill: var(--ink); }
+  .er-key { font-size: 9.5px; font-weight: 700; letter-spacing: .04em; fill: var(--ink-3); }
+  .er-rel { stroke: var(--ink-3); stroke-width: 1.5; fill: none; }
+  .er-lbl { fill: var(--ink-3); font-size: 11px; font-style: italic; }
+  .er-card-lbl { fill: var(--ink); font-size: 11px; font-weight: 700; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 0 20px 16px; font-size: 12.5px; color: var(--ink-3); }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; margin-right: 7px; vertical-align: 4px; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .card table { border-radius: var(--radius); overflow: hidden; }
+  .card:has(> table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  th {
+    text-align: left; font-weight: 620; font-size: 11.5px; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--ink-3);
+    background: var(--panel-2); padding: 10px 15px; border-bottom: 1px solid var(--line);
+  }
+  td { padding: 11px 15px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b, td strong { color: var(--ink); font-weight: 620; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .step { color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* ---------- reasoning grid ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .why { padding: 17px 19px; }
+  .why h3 {
+    margin: 0 0 8px; font-size: 14px; font-weight: 660; letter-spacing: -.012em;
+    display: flex; gap: 9px; align-items: baseline;
+  }
+  .why h3::before {
+    content: ""; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--brand); transform: translateY(-2px);
+  }
+  .why.g h3::before { background: var(--green); }
+  .why.o h3::before { background: var(--orange); }
+  .why.p h3::before { background: var(--purple); }
+  .why.r h3::before { background: var(--red); }
+  .why.t h3::before { background: var(--teal); }
+  .why p { font-size: 13.2px; color: var(--ink-2); margin-bottom: 9px; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    border-left: 3px solid var(--red); background: var(--red-soft);
+    border-radius: 10px; padding: 15px 18px; margin: 4px 0 16px;
+  }
+  .callout.info { border-left-color: var(--brand); background: var(--brand-soft); }
+  .callout h4 { margin: 0 0 7px; font-size: 13px; font-weight: 680; letter-spacing: .01em; }
+  .callout p { font-size: 13.2px; color: var(--ink-2); }
+  .callout ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.2px; color: var(--ink-2); }
+  .callout li { margin-bottom: 6px; }
+  .callout li:last-child { margin-bottom: 0; }
+
+  /* ---------- scale list ---------- */
+  .scale { display: grid; gap: 12px; }
+  .scale-row {
+    display: grid; grid-template-columns: 150px 1fr; gap: 18px;
+    padding: 15px 18px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  }
+  .scale-row .lever { font-size: 13px; font-weight: 660; color: var(--ink); }
+  .scale-row .lever small { display: block; font-weight: 500; color: var(--ink-3); font-size: 11.5px; letter-spacing: .02em; margin-top: 2px; }
+  .scale-row .detail { font-size: 13.2px; color: var(--ink-2); }
+
+  ul.tight { margin: 0; padding-left: 19px; color: var(--ink-2); font-size: 13.2px; }
+  ul.tight li { margin-bottom: 7px; }
+  ul.tight li:last-child { margin-bottom: 0; }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; gap: 16px;
+    font-size: 12.5px; color: var(--ink-3);
+  }
+
+  @media (max-width: 900px) {
+    .strip { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .scale-row { grid-template-columns: 1fr; gap: 6px; }
+    header.masthead { flex-direction: column; }
+    .meta { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
+    .toggle { margin-bottom: 0; }
+  }
+
+  @media (max-width: 760px) {
+    .card > table { min-width: 680px; }
+  }
+
+  @media (max-width: 640px) {
+    .page { padding: 22px 14px 48px; }
+    h1 { font-size: 23px; }
+    .subtitle { font-size: 13.5px; }
+    .strip { grid-template-columns: 1fr; }
+    .chip .v { font-size: 19px; }
+    .meta { white-space: normal; }
+    .sec-head { flex-wrap: wrap; }
+    h2 { font-size: 17px; }
+    .diagram-wrap { padding: 14px 12px 8px; }
+    th, td { padding: 9px 11px; }
+    .why { padding: 15px 15px; }
+    .callout { padding: 13px 14px; }
+    .legend { gap: 8px 16px; padding: 0 14px 14px; }
+    .scale-row { padding: 13px 14px; }
+    footer { flex-direction: column; gap: 4px; }
+  }
+
+  @media print {
+    :root { --shadow: none; }
+    body { background: #fff; font-size: 10.5px; }
+    .page { max-width: none; padding: 0; }
+    .toggle { display: none; }
+    section { margin-bottom: 18px; page-break-inside: avoid; }
+    .card, .why, .scale-row, .chip, .callout { break-inside: avoid; }
+    svg.arch, svg.er { min-width: 0; }
+    h1 { font-size: 21px; }
+    h2 { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div>
+      <div class="brandline">
+        <div class="logo">A</div>
+        <span>Arham Fintech Assessment</span>
+      </div>
+      <h1>Architecture: BSE Integration &amp; Internal Portal</h1>
+      <p class="subtitle">
+        A three-service system that pulls data from an asynchronous, deliberately unreliable external
+        exchange API, lands it in a local store, and serves it to an analytics frontend — plus what
+        would have to change to run it at 100&times; the data volume.
+      </p>
+    </div>
+    <div class="meta">
+      <button class="toggle" id="themeBtn" type="button">Dark mode</button>
+      <div><b>Services</b> &nbsp;3 (independently deployable)</div>
+      <div><b>Stack</b> &nbsp;Node 
+        &middot; Express 5 &middot; MongoDB &middot; React 19</div>
+      <div><b>Version</b> &nbsp;1.0 — single-page reference</div>
+    </div>
+  </header>
+
+  <!-- ============ 1. OVERVIEW ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>System overview</h2></div>
+    <p class="sec-sub">Three processes, one direction of data flow, no shared code between the external system and the portal.</p>
+
+    <div class="strip">
+      <div class="chip">
+        <div class="k">Mock BSE API</div>
+        <div class="v" style="font-size:13px; line-height:1.35; word-break:break-all;">Railway</div>
+        <div class="n"><a href="https://arham-fintech-assessment-production.up.railway.app/" style="color:var(--brand); text-decoration:none; word-break:break-all;">arham-fintech-assessment-production.up.railway.app</a><br>Express 5 + Mongoose. Stands in for the real exchange: async export jobs, configurable delay, 20% simulated failure.</div>
+      </div>
+      <div class="chip">
+        <div class="k">Internal Portal</div>
+        <div class="v" style="font-size:13px; line-height:1.35; word-break:break-all;">Railway</div>
+        <div class="n"><a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none; word-break:break-all;">arham-fintech-assessment-internal-0cc4.up.railway.app</a><br>Sync worker (node-cron) writes; REST API reads. The only service the frontend ever talks to.</div>
+      </div>
+      <div class="chip">
+        <div class="k">Local Store</div>
+        <div class="v">MongoDB</div>
+        <div class="n">Atlas, database <code>internal_portal_db</code>. Single source of truth for everything the UI renders.</div>
+      </div>
+      <div class="chip">
+        <div class="k">Frontend</div>
+        <div class="v" style="font-size:13px; line-height:1.35; word-break:break-all;">Vercel</div>
+        <div class="n"><a href="https://arham-fintech-assessment.vercel.app/" style="color:var(--brand); text-decoration:none; word-break:break-all;">arham-fintech-assessment.vercel.app</a><br>React 19 + Vite. 6 routes, Recharts analytics. Reads paginated JSON only — never contacts BSE.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. DIAGRAM ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>Architecture diagram</h2></div>
+    <p class="sec-sub">Blue = outbound integration with the external system. Green = the local read path that serves the UI.</p>
+
+    <div class="card diagram-wrap">
+      <svg class="arch" viewBox="0 0 1040 690" role="img"
+           aria-label="Architecture diagram: Mock BSE API exchanges export jobs with the Internal Portal sync worker, which writes to MongoDB; the Express REST API reads from MongoDB and serves the React frontend.">
+        <defs>
+          <marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="head-b" />
+          </marker>
+          <marker id="ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="head-g" />
+          </marker>
+          <marker id="ah-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="head-n" />
+          </marker>
+        </defs>
+
+        <!-- lanes -->
+        <rect class="lane" x="18"  y="26" width="290" height="640" rx="14" />
+        <rect class="lane" x="330" y="26" width="382" height="640" rx="14" />
+        <rect class="lane" x="734" y="26" width="288" height="640" rx="14" />
+        <text class="lane-label" x="34"  y="50">External system</text>
+        <text class="lane-label" x="346" y="50">Internal portal (owned)</text>
+        <text class="lane-label" x="750" y="50">Presentation</text>
+
+        <!-- ===== Mock BSE API ===== -->
+        <rect class="box" x="36" y="72" width="254" height="270" rx="12" />
+        <rect class="accent-orange" x="50" y="72" width="226" height="3.5" rx="2" />
+        <text class="box-title" x="56" y="102">Mock BSE API</text>
+        <text class="box-sub"   x="56" y="119">Railway · production</text>
+        <rect class="port" x="220" y="88" width="56" height="18" rx="5" />
+        <text class="port-t" x="232" y="101">live</text>
+
+        <line x1="56" y1="132" x2="270" y2="132" stroke="var(--line)" stroke-width="1" />
+        <text class="mono" x="56" y="152">POST /api/clients/export</text>
+        <text class="mono" x="56" y="170">GET&#160; /api/clients/export/:jobId</text>
+        <text class="mono" x="56" y="188">POST /api/trades/export</text>
+        <text class="mono" x="56" y="206">GET&#160; /api/trades/export/:jobId</text>
+        <text class="mono" x="56" y="224">GET&#160; /api/employees</text>
+        <text class="mono" x="56" y="242">GET&#160; /api/mappings</text>
+        <line x1="56" y1="258" x2="270" y2="258" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="56" y="279">Job doc: pending &#8594; processing &#8594;</text>
+        <text class="item" x="56" y="297">completed / failed</text>
+        <text class="item" x="56" y="320">Progress 10 &#8594; 25 &#8594; 40 &#8594; 70 &#8594; 100</text>
+
+        <!-- seeded volumes -->
+        <rect class="box" x="36" y="370" width="254" height="106" rx="12" />
+        <text class="box-title" x="56" y="398">Seeded dataset</text>
+        <text class="item" x="56" y="421">20 employees &middot; 300 clients</text>
+        <text class="item" x="56" y="439">300 employee&#8594;client mappings</text>
+        <text class="item" x="56" y="457">5,000 trades over the last 90 days</text>
+
+        <!-- knobs -->
+        <rect class="box" x="36" y="504" width="254" height="152" rx="12" />
+        <text class="box-title" x="56" y="532">Real-world behaviour, simulated</text>
+        <text class="mono" x="56" y="557">EXPORT_DELAY_MS = 600000 / step</text>
+        <text class="mono" x="56" y="575">FAILURE_RATE = 0.2</text>
+        <text class="item" x="56" y="600">Export latency &#8776; 4 &times; delay &#8776; 20 s</text>
+        <text class="item" x="56" y="620">Failure rolled per job, independently</text>
+        <text class="item" x="56" y="640">No webhooks — the client must poll</text>
+
+        <!-- ===== Sync worker ===== -->
+        <rect class="box" x="348" y="72" width="346" height="216" rx="12" />
+        <rect class="accent-brand" x="362" y="72" width="318" height="3.5" rx="2" />
+        <text class="box-title" x="368" y="102">Sync Worker</text>
+        <text class="box-sub"   x="368" y="119">src/cron/syncCron.js &middot; src/worker/syncWorker.js</text>
+        <line x1="368" y1="132" x2="674" y2="132" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="368" y="152">node-cron schedule <tspan class="mono">*/1 * * * *</tspan></text>
+        <text class="item" x="368" y="172">Overlap guard: skips tick if still running</text>
+        <text class="item" x="368" y="192">Polls job status every 2,000 ms until resolved</text>
+        <text class="item" x="368" y="212">Replaces each collection within one cycle</text>
+        <text class="item" x="368" y="232">Writes a SyncLog row every cycle</text>
+        <text class="item" x="368" y="252">Failure is contained — the tick never throws</text>
+        <text class="box-sub" x="368" y="274">axios client, 30 s timeout, BSE_BASE_URL</text>
+
+        <!-- ===== MongoDB ===== -->
+        <rect class="box" x="348" y="316" width="346" height="112" rx="12" />
+        <rect class="accent-green" x="362" y="316" width="318" height="3.5" rx="2" />
+        <text class="box-title" x="368" y="346">MongoDB Atlas</text>
+        <text class="box-sub"   x="368" y="363">internal_portal_db &middot; single source of truth</text>
+        <text class="mono" x="368" y="388">clients &middot; employees &middot; trades</text>
+        <text class="mono" x="368" y="406">mappings &middot; synclogs</text>
+
+        <!-- ===== REST API ===== -->
+        <rect class="box" x="348" y="460" width="346" height="200" rx="12" />
+        <rect class="accent-purple" x="362" y="460" width="318" height="3.5" rx="2" />
+        <text class="box-title" x="368" y="490">Express REST API</text>
+        <text class="box-sub"   x="368" y="507">read-only &middot; stateless &middot; Railway</text>
+        <rect class="port" x="624" y="476" width="56" height="18" rx="5" />
+        <text class="port-t" x="636" y="489">live</text>
+        <line x1="368" y1="520" x2="674" y2="520" stroke="var(--line)" stroke-width="1" />
+        <text class="mono" x="368" y="540">GET /api/clients&#160;&#160;&#160;&#8594; paginated</text>
+        <text class="mono" x="368" y="558">GET /api/trades&#160;&#160;&#160;&#160;&#8594; paginated + filters</text>
+        <text class="mono" x="368" y="576">GET /api/employees</text>
+        <text class="mono" x="368" y="594">GET /api/mappings/:employeeId</text>
+        <text class="mono" x="368" y="612">GET /api/incentives&#160;&#8594; derived, 5%</text>
+        <text class="mono" x="368" y="630">GET /api/dashboard[/analytics]</text>
+        <text class="box-sub" x="368" y="651">Validates page / limit, dates, numeric ids</text>
+
+        <!-- ===== consumer contract ===== -->
+        <rect class="box" x="752" y="72" width="252" height="216" rx="12" />
+        <text class="box-title" x="772" y="102">Consumer contract</text>
+        <text class="box-sub"   x="772" y="119">what the UI is allowed to assume</text>
+        <line x1="772" y1="132" x2="984" y2="132" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="772" y="152">One base URL, one service</text>
+        <text class="item" x="772" y="172">No knowledge of BSE, jobs or polling</text>
+        <text class="item" x="772" y="192">Pagination + filters resolved server-side</text>
+        <text class="item" x="772" y="212">Payload size scales with page, not data</text>
+        <text class="item" x="772" y="232">Reads never block on the upstream</text>
+        <text class="item" x="772" y="252">Contract unchanged at 100&times; volume</text>
+        <text class="box-sub" x="772" y="274">VITE_API_URL &#8594; portal base URL only</text>
+
+        <!-- ===== Frontend ===== -->
+        <rect class="box" x="752" y="316" width="252" height="344" rx="12" />
+        <rect class="accent-brand" x="766" y="316" width="224" height="3.5" rx="2" />
+        <text class="box-title" x="772" y="346">React Frontend</text>
+        <text class="box-sub"   x="772" y="363">Vercel &middot; React 19 + Vite</text>
+        <rect class="port" x="934" y="332" width="56" height="18" rx="5" />
+        <text class="port-t" x="946" y="345">live</text>
+        <line x1="772" y1="376" x2="984" y2="376" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="772" y="398">/ &#8195;Dashboard, 4 analytics tabs</text>
+        <text class="item" x="772" y="420">/clients&#8195;paginated directory</text>
+        <text class="item" x="772" y="442">/employees&#8195;RM directory</text>
+        <text class="item" x="772" y="464">/my-clients&#8195;RM book lookup</text>
+        <text class="item" x="772" y="486">/trades&#8195;filterable blotter</text>
+        <text class="item" x="772" y="508">/incentives&#8195;payout per RM</text>
+        <line x1="772" y1="526" x2="984" y2="526" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="772" y="548">Server-side pagination throughout</text>
+        <text class="item" x="772" y="570">Stale-response guard on every fetch</text>
+        <text class="item" x="772" y="592">Light / dark theming</text>
+        <text class="item" x="772" y="614">Line, bar, donut, scatter, heatmap</text>
+        <text class="item" x="772" y="640">Health tab reads the sync log</text>
+
+        <!-- ===== flows: BSE <-> worker ===== -->
+        <path class="flow-b" d="M290,152 L348,152" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="319" y="144" text-anchor="middle">request</text>
+        <path class="flow-b" d="M348,200 L290,200" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="319" y="192" text-anchor="middle">poll</text>
+        <path class="flow-b" d="M290,248 L348,248" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="319" y="240" text-anchor="middle">result</text>
+
+        <!-- worker -> mongo -->
+        <path class="flow-b" d="M521,288 L521,316" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="531" y="306">write &middot; replace per collection</text>
+
+        <!-- mongo -> api -->
+        <path class="flow-g" d="M521,428 L521,460" marker-end="url(#ah-g)" />
+        <text class="flow-lbl-g" x="531" y="449">read &middot; find / aggregate</text>
+
+        <!-- api -> frontend -->
+        <path class="flow-g" d="M694,556 L752,556" marker-end="url(#ah-g)" />
+        <text class="flow-lbl-g" x="723" y="548" text-anchor="middle">JSON</text>
+        <path class="flow" d="M752,596 L694,596" marker-end="url(#ah-n)" />
+        <text class="flow-lbl" x="723" y="588" text-anchor="middle">params</text>
+
+        <!-- source data belongs to the mock -->
+        <path class="flow" d="M163,370 L163,342" stroke-dasharray="4 4" marker-end="url(#ah-n)" />
+      </svg>
+      <div class="legend">
+        <span><i style="border-color: var(--brand)"></i>Integration &amp; write path</span>
+        <span><i style="border-color: var(--green)"></i>Local read path</span>
+        <span><i style="border-color: var(--line-2); border-top-style: dashed"></i>Logical relationship</span>
+        <span>The frontend has no route to the Mock BSE API — by design.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. SYNC CONTRACT ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>The sync cycle, step by step</h2></div>
+    <p class="sec-sub">One cron tick performs four upstream operations. Two are simple reads; two are the async export handshake.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:44px">#</th><th style="width:30%">Operation</th><th>What happens</th><th class="num" style="width:112px">Typical time</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="step">1</td>
+            <td><b>Employees</b><br><code>GET /employees</code></td>
+            <td>Synchronous read. The collection is replaced with the upstream list; the row count is accumulated into the sync log.</td>
+            <td class="num">&lt; 1 s</td>
+          </tr>
+          <tr>
+            <td class="step">2</td>
+            <td><b>Mappings</b><br><code>GET /mappings</code></td>
+            <td>Same pattern. Mappings are the employee&#8594;client relationship that both <code>/mappings/:employeeId</code> and the incentive calculation depend on.</td>
+            <td class="num">&lt; 1 s</td>
+          </tr>
+          <tr>
+            <td class="step">3</td>
+            <td><b>Client export</b><br><code>POST /clients/export</code></td>
+            <td>Returns <code>202</code> with a <code>jobId</code> immediately. The worker then polls <code>GET /clients/export/:jobId</code> every 2 s, logging progress, until the job reports <code>completed</code> (result payload attached) or <code>failed</code>.</td>
+            <td class="num">~20 s</td>
+          </tr>
+          <tr>
+            <td class="step">4</td>
+            <td><b>Trade export</b><br><code>POST /trades/export</code></td>
+            <td>Identical handshake for the larger trade dataset. Each job independently rolls the 20% failure dice at the 40% progress mark.</td>
+            <td class="num">~20 s</td>
+          </tr>
+          <tr>
+            <td class="step">5</td>
+            <td><b>Sync log</b></td>
+            <td>Success or failure is recorded in <code>synclogs</code> with duration, record count, poll count and error message. This is what the dashboard's <em>System Health</em> tab reads — the pipeline observes itself.</td>
+            <td class="num">&lt; 1 s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout info" style="margin-top:14px">
+      <h4>Why the failure simulation matters</h4>
+      <p>
+        With a 20% failure rate rolled independently per export, roughly <b>36% of cycles fail at least one export</b>.
+        That is deliberate: it means the happy path can never be the only path that works. A failed export aborts the
+        cycle, is written to the sync log, and is <em>not</em> retried in place — the next scheduled tick is the retry.
+        Because every step is a full replace keyed on external IDs, re-running is safe and produces the same end state.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 4. REASONING ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">04</span><h2>Design reasoning</h2></div>
+    <p class="sec-sub">The decisions that shaped the system, and what each one bought.</p>
+
+    <div class="grid-2">
+      <div class="card why o">
+        <h3>Why the Mock BSE API is a separate service</h3>
+        <p>
+          The real BSE is external, slow and asynchronous — exports take time and fail. Running it as its own process
+          with its own database, reachable only over HTTP, forces the portal to be built the way it would have to be
+          built against the real exchange rather than as an in-process shortcut.
+        </p>
+        <p>
+          This is the single most important decision here: it makes the integration problem real. Swapping the mock for
+          the actual BSE is a change to one environment variable, <code>BSE_BASE_URL</code>, plus the client in
+          <code>src/services/bseServices.js</code>. Nothing else in the portal knows the upstream exists.
+        </p>
+      </div>
+
+      <div class="card why">
+        <h3>Why polling instead of webhooks</h3>
+        <p>
+          The upstream exposes only job-status endpoints, which mirrors how most exchange and back-office systems
+          actually behave: no outbound callbacks, the client must ask. The worker polls at a fixed 2-second interval
+          until the job resolves.
+        </p>
+        <p>
+          The upside is that export latency becomes a configuration detail, not a code concern —
+          <code>EXPORT_DELAY_MS</code> can go from 5 seconds to 5 minutes and the integration still completes without
+          a single line changing. There is no assumption anywhere about how long an export "should" take.
+        </p>
+      </div>
+
+      <div class="card why g">
+        <h3>Why MongoDB is a local store, not a pass-through proxy</h3>
+        <p>
+          The portal never serves live BSE data to the frontend. It syncs into MongoDB first and serves every request
+          from there. Three things follow: the UI stays fast and paginated no matter how slow the upstream is; the
+          portal keeps serving data when the upstream is down; and retries, partial failures and progress polling are
+          handled once in the sync layer instead of leaking into six React pages.
+        </p>
+        <p>
+          It also means read latency is bounded by our own database, so the frontend's 30-second axios timeout is
+          effectively never a factor.
+        </p>
+      </div>
+
+      <div class="card why p">
+        <h3>Why reads are separated from the sync path</h3>
+        <p>
+          Read traffic (dashboards, tables) and write traffic (sync jobs) have completely different load shapes and
+          failure modes. Keeping them as distinct concerns — <code>src/controller</code> and <code>src/routes</code>
+          for reads, <code>src/worker</code> and <code>src/cron</code> for writes, sharing only the models — means the
+          worker can be extracted into its own process later with zero change to the API contract.
+        </p>
+        <p>
+          The REST layer is fully stateless: no sessions, no in-memory caches, no sticky affinity. Horizontal scaling
+          needs no code change.
+        </p>
+      </div>
+
+      <div class="card why t">
+        <h3>Why node-cron, with an overlap guard</h3>
+        <p>
+          Synchronisation has to happen periodically and unattended. For a single-instance background job,
+          <code>node-cron</code> is enough and keeps the loop readable. The schedule is
+          <code>*/1 * * * *</code> — every minute.
+        </p>
+        <p>
+          Because a full cycle can take ~40&nbsp;s of a 60&nbsp;s window, a module-level flag makes ticks
+          non-reentrant: if the previous run is still in flight, the tick is skipped and logged rather than starting a
+          second concurrent sync against the same collections. That guard is the difference between a scheduler and a
+          race condition.
+        </p>
+      </div>
+
+      <div class="card why r">
+        <h3>Why full replace per collection, and what it costs</h3>
+        <p>
+          The upstream export is a complete snapshot, not a delta feed, so each collection is replaced wholesale
+          per cycle. It is trivially correct, needs no watermark or change-tracking on the BSE side, and is safe to
+          re-run — the honest choice at 300 clients and 5,000 trades.
+        </p>
+        <p>
+          The cost is real and worth naming: there is a brief window during a cycle where a collection is empty, and
+          a mid-cycle failure can leave one entity refreshed and another not. Both are acceptable at this volume and
+          both disappear with the change described in the scaling section — <code>bulkWrite</code> upserts keyed on
+          <code>clientId</code>/<code>tradeId</code> instead of delete-then-insert.
+        </p>
+      </div>
+
+      <div class="card why">
+        <h3>Why incentives are computed on read, not stored</h3>
+        <p>
+          Incentive is a flat <b>5% of brokerage</b> attributed through the mapping table: employee &#8594; their
+          clients &#8594; those clients' trades &#8594; sum of brokerage &#8594; &times;&nbsp;0.05. It is derived data,
+          so persisting it would create a second thing that can go stale relative to trades.
+        </p>
+        <p>
+          Computing it per request keeps it consistent by construction and makes the payout rule a one-line change.
+          The trade-off is that this endpoint fans out over every trade in memory, which is exactly why it is the
+          first thing that needs precomputing at higher volume.
+        </p>
+      </div>
+
+      <div class="card why g">
+        <h3>Why the API shape is pagination-first</h3>
+        <p>
+          <code>/clients</code> and <code>/trades</code> return <code>{ page, limit, total, totalPages, data }</code>
+          with <code>limit</code> validated and capped at 100, and filters (search, client, stock, date range) pushed
+          down into the MongoDB query rather than applied in the browser.
+        </p>
+        <p>
+          The frontend therefore never holds an unbounded result set, and the payload size is a function of page size
+          rather than dataset size. That property is what lets the same UI survive a 100&times; increase in rows.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. WHAT WAS BUILT ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">05</span><h2>What was built</h2></div>
+    <p class="sec-sub">Concrete inventory of each service, so the diagram can be checked against the code.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:17%">Service</th><th style="width:22%">Stack</th><th>Responsibilities</th><th style="width:26%">Key surface</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>mock-base-api</b><br><a href="https://arham-fintech-assessment-production.up.railway.app/" style="color:var(--brand); text-decoration:none; font-size:11.5px; word-break:break-all;">arham-fintech-assessment-production.up.railway.app</a></td>
+            <td>Express 5, Mongoose, faker</td>
+            <td>Simulates the exchange. Seeds 20 employees, 300 clients, 300 mappings and 5,000 trades; serves employees and mappings directly; serves clients and trades only through an async export job with staged progress, configurable delay and a 20% failure rate.</td>
+            <td>6 endpoints &middot; 5 collections &middot; <code>npm run seed</code></td>
+          </tr>
+          <tr>
+            <td><b>internal-portal</b><br><a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none; font-size:11.5px; word-break:break-all;">arham-fintech-assessment-internal-0cc4.up.railway.app</a></td>
+            <td>Express 5, Mongoose, axios, node-cron</td>
+            <td>Owns the integration and the read API. Cron-driven sync worker performs the export handshake and lands data locally; controllers serve paginated, filtered, validated reads; incentives and dashboard aggregates are derived at request time; every cycle is recorded in a sync log.</td>
+            <td>7 endpoints &middot; 5 models &middot; sync worker + cron</td>
+          </tr>
+          <tr>
+            <td><b>frontend</b><br><a href="https://arham-fintech-assessment.vercel.app/" style="color:var(--brand); text-decoration:none; font-size:11.5px; word-break:break-all;">arham-fintech-assessment.vercel.app</a></td>
+            <td>React 19, React Router 7, axios, Recharts</td>
+            <td>Six routes: an analytics dashboard with four tabs (portfolio performance, client activity, BSE/system health, trade execution), plus client, employee, RM-book, trade and incentive views. Server-side pagination and filtering throughout, light/dark theming, stale-response guards on every fetch.</td>
+            <td>6 routes &middot; single axios client &middot; <code>VITE_API_URL</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:22px 0 6px; font-size:15px; font-weight:660; letter-spacing:-.012em;">Entity–relationship diagram</h3>
+    <p class="sec-sub">Identical schemas upstream and locally, keyed on external IDs so sync is deterministic. Crow's-foot end = many, tick end = one; primary keys in bold.</p>
+
+    <div class="card diagram-wrap">
+      <svg class="er" viewBox="0 0 1060 545" role="img"
+           aria-label="Entity relationship diagram: an employee has many mapping rows, each mapping row refers to one client, and a client places many trades. Synclogs stands alone as pipeline telemetry.">
+
+        <!-- ===== employees ===== -->
+        <rect class="er-box" x="60" y="70" width="250" height="122" rx="10" />
+        <path class="er-head-b" d="M60,80 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" />
+        <text class="er-title-b" x="76" y="91">employees</text>
+        <text class="er-field er-pk" x="76" y="116">employeeId</text>
+        <text class="er-key" x="294" y="116" text-anchor="end">PK &middot; UNIQUE</text>
+        <text class="er-field" x="76" y="136">name</text>
+        <text class="er-field" x="76" y="156">email</text>
+        <text class="er-field" x="76" y="176">designation</text>
+
+        <!-- ===== mappings ===== -->
+        <rect class="er-box" x="430" y="110" width="210" height="82" rx="10" />
+        <path class="er-head-o" d="M430,120 a10,10 0 0 1 10,-10 h190 a10,10 0 0 1 10,10 v22 h-210 z" />
+        <text class="er-title-o" x="446" y="131">mappings</text>
+        <text class="er-field" x="446" y="156">employeeId</text>
+        <text class="er-key" x="624" y="156" text-anchor="end">FK</text>
+        <text class="er-field" x="446" y="176">clientId</text>
+        <text class="er-key" x="624" y="176" text-anchor="end">FK</text>
+        <text class="er-lbl" x="535" y="216" text-anchor="middle">one row per RM&#8211;client pair — the M : N bridge</text>
+
+        <!-- ===== clients ===== -->
+        <rect class="er-box" x="780" y="40" width="250" height="182" rx="10" />
+        <path class="er-head-g" d="M780,50 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" />
+        <text class="er-title-g" x="796" y="61">clients</text>
+        <text class="er-field er-pk" x="796" y="86">clientId</text>
+        <text class="er-key" x="1014" y="86" text-anchor="end">PK &middot; UNIQUE</text>
+        <text class="er-field" x="796" y="106">name</text>
+        <text class="er-field" x="796" y="126">email</text>
+        <text class="er-field" x="796" y="146">phone</text>
+        <text class="er-field" x="796" y="166">pan</text>
+        <text class="er-field" x="796" y="186">city</text>
+        <text class="er-field" x="796" y="206">createdAt</text>
+
+        <!-- ===== trades ===== -->
+        <rect class="er-box" x="780" y="290" width="250" height="182" rx="10" />
+        <path class="er-head-p" d="M780,300 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" />
+        <text class="er-title-p" x="796" y="311">trades</text>
+        <text class="er-field er-pk" x="796" y="336">tradeId</text>
+        <text class="er-key" x="1014" y="336" text-anchor="end">PK &middot; UNIQUE</text>
+        <text class="er-field" x="796" y="356">clientId</text>
+        <text class="er-key" x="1014" y="356" text-anchor="end">FK</text>
+        <text class="er-field" x="796" y="376">stock</text>
+        <text class="er-field" x="796" y="396">quantity</text>
+        <text class="er-field" x="796" y="416">price</text>
+        <text class="er-field" x="796" y="436">brokerage</text>
+        <text class="er-field" x="796" y="456">tradeDate</text>
+
+        <!-- ===== synclogs (portal only, no relations) ===== -->
+        <rect class="er-box dashed" x="60" y="290" width="250" height="202" rx="10" />
+        <path class="er-head-t" d="M60,300 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" />
+        <text class="er-title-t" x="76" y="311">synclogs</text>
+        <text class="er-key" x="294" y="311" text-anchor="end">PORTAL ONLY</text>
+        <text class="er-field" x="76" y="336">source</text>
+        <text class="er-key" x="294" y="336" text-anchor="end">ENUM</text>
+        <text class="er-field" x="76" y="356">type</text>
+        <text class="er-field" x="76" y="376">status</text>
+        <text class="er-key" x="294" y="376" text-anchor="end">ENUM</text>
+        <text class="er-field" x="76" y="396">durationMs</text>
+        <text class="er-field" x="76" y="416">records</text>
+        <text class="er-field" x="76" y="436">retries</text>
+        <text class="er-field" x="76" y="456">error</text>
+        <text class="er-field" x="76" y="476">createdAt</text>
+        <text class="er-lbl" x="60" y="516">no relations — telemetry written every cycle, read by the System Health tab</text>
+
+        <!-- ===== employees 1..N mappings ===== -->
+        <path class="er-rel" d="M310,151 L430,151" />
+        <path class="er-rel" d="M324,144 L324,158" />
+        <path class="er-rel" d="M416,151 L430,143 M416,151 L430,159" />
+        <text class="er-card-lbl" x="334" y="144">1</text>
+        <text class="er-card-lbl" x="404" y="144" text-anchor="end">N</text>
+        <text class="er-lbl" x="370" y="168">manages</text>
+
+        <!-- ===== mappings N..1 clients ===== -->
+        <path class="er-rel" d="M640,151 L780,151" />
+        <path class="er-rel" d="M654,151 L640,143 M654,151 L640,159" />
+        <path class="er-rel" d="M766,144 L766,158" />
+        <text class="er-card-lbl" x="662" y="144">N</text>
+        <text class="er-card-lbl" x="756" y="144" text-anchor="end">1</text>
+        <text class="er-lbl" x="686" y="168">refers to</text>
+
+        <!-- ===== clients 1..N trades ===== -->
+        <path class="er-rel" d="M905,222 L905,290" />
+        <path class="er-rel" d="M898,236 L912,236" />
+        <path class="er-rel" d="M905,276 L897,290 M905,276 L913,290" />
+        <text class="er-card-lbl" x="893" y="244" text-anchor="end">1</text>
+        <text class="er-card-lbl" x="893" y="282" text-anchor="end">N</text>
+        <text class="er-lbl" x="917" y="260">places</text>
+      </svg>
+      <div class="legend">
+        <span>Joins are logical, on external IDs — MongoDB enforces the unique keys, the sync worker guarantees referential consistency per cycle.</span>
+        <span>All four business entities are byte-identical upstream and in the portal.</span>
+      </div>
+    </div>
+
+    <div class="card why p" style="margin-top:14px">
+      <h3>Derived views the portal computes itself</h3>
+      <ul class="tight">
+        <li><b>RM book</b> — aggregation joining mappings to clients, deduplicated, with a tolerant employee-ID parser so both <code>1001</code> and <code>EMP1001</code> resolve.</li>
+        <li><b>Incentives</b> — mapping-driven fan-out over trades, brokerage summed per employee, 5% payout.</li>
+        <li><b>Dashboard totals</b> — counts plus aggregate payout and the number of earning RMs.</li>
+        <li><b>Dashboard analytics</b> — date-ranged, granularity-aware series for revenue trend, client activity, execution quality and pipeline health, driven off the sync log.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 6. 100x ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">06</span><h2>Running this at 100&times; the data volume</h2></div>
+    <p class="sec-sub">Roughly 2,000 employees, 30,000 clients and 500,000 trades per export cycle.</p>
+
+    <div class="callout">
+      <h4>What breaks first — in order</h4>
+      <ol>
+        <li>
+          <b>The export payload, hard-stop.</b> The mock stores a completed job's entire result array inside the job
+          document. At 500,000 trades that single document blows past MongoDB's 16&nbsp;MB limit, so the export
+          cannot complete at all. This is a contract change, not a tuning change: exports must become chunked or
+          streamed.
+        </li>
+        <li>
+          <b>The incentives endpoint.</b> It loads every trade into Node memory and fans out per employee on each
+          request. At half a million trades that is hundreds of megabytes of churn per call and seconds of latency.
+        </li>
+        <li>
+          <b>The cron window.</b> A cycle already uses ~40&nbsp;s of its 60&nbsp;s slot. At 100&times; the ingestion
+          time alone exceeds the interval, so the overlap guard would start skipping most ticks and effective sync
+          frequency would silently collapse.
+        </li>
+      </ol>
+    </div>
+
+    <div class="scale">
+      <div class="scale-row">
+        <div class="lever">Queue, not cron<small>highest impact</small></div>
+        <div class="detail">
+          Replace the single sequential loop with a real job queue (BullMQ/Redis or SQS): one job per entity and per
+          export chunk, run by many parallel retryable workers. Export polling stops blocking ingestion, one slow
+          export stops blocking the whole cycle, and retries become a queue property with backoff instead of
+          "wait for the next tick".
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Idempotent bulk upserts<small>correctness + speed</small></div>
+        <div class="detail">
+          Swap delete-then-insert for chunked <code>bulkWrite</code> upserts keyed on <code>clientId</code>,
+          <code>tradeId</code> and <code>employeeId</code>, with a sync-version marker to retire rows that vanished
+          upstream. This removes the empty-collection window entirely, makes partial failure harmless, and turns
+          ingestion into batched round-trips instead of a full rewrite of every collection every cycle.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Stream the source<small>required</small></div>
+        <div class="detail">
+          Exports must be paginated or cursor-based on the BSE side, delivered as chunked/NDJSON downloads rather than
+          one array per job, and consumed as a stream. No single HTTP response — and no single job document — should
+          ever have to hold the whole dataset.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Indexes, then sharding<small>storage layer</small></div>
+        <div class="detail">
+          Add the indexes the queries actually need: <code>tradeDate</code> and a compound
+          <code>{ clientId, tradeDate }</code> for the blotter and analytics range scans, a unique compound
+          <code>{ employeeId, clientId }</code> on mappings, and text-appropriate indexes for search instead of
+          unanchored regex. Once the working set outgrows RAM, shard on a high-cardinality key such as
+          <code>clientId</code>, and add read replicas so dashboard reads stop competing with ingestion writes.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Precompute aggregates<small>read path</small></div>
+        <div class="detail">
+          Incentives and dashboard analytics stop being per-request computations. Move the fan-out into a scheduled
+          aggregation pipeline that materialises per-employee brokerage and per-day rollups, and cache the dashboard
+          response in Redis with a short TTL. Reads then scale with the number of employees and days, not with the
+          number of trades.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Backpressure upstream<small>protect the source</small></div>
+        <div class="detail">
+          Concurrency limits and exponential backoff with jitter on every upstream call, plus a bounded poll budget
+          (the current loop polls indefinitely) and a circuit breaker so a degraded exchange degrades our sync
+          gracefully instead of hammering it. At 100&times;, naive immediate retries are indistinguishable from a
+          denial-of-service against the source.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Scale the API layer<small>cheapest lever</small></div>
+        <div class="detail">
+          The Express read layer is already stateless, so it goes behind a load balancer with more instances and no
+          architectural change. Do this before anything invasive. Keep <code>limit</code> capped, keep filters in the
+          database, and switch deep pagination to keyset (range on <code>tradeDate</code>/<code>tradeId</code>) since
+          <code>skip</code> degrades on high page numbers.
+        </div>
+      </div>
+      <div class="scale-row">
+        <div class="lever">Observability<small>operability</small></div>
+        <div class="detail">
+          The sync log already captures duration, record counts, polls and errors — at this volume that needs to
+          become emitted metrics with alerting: queue depth, sync lag, per-entity failure rate, upstream latency
+          percentiles. Backlogs should page someone, not wait to be discovered in application logs.
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:16px; color: var(--ink-2)">
+      <b>The layering does not change.</b> External system &#8594; sync worker &#8594; local store &#8594; read API
+      &#8594; frontend is still the right shape at 100&times;, and the API contract the frontend consumes stays
+      byte-identical. What changes is the inside of two boxes: the sync worker becomes queue-based, batched and
+      rate-limited, and the storage layer becomes indexed, sharded and pre-aggregated. That the diagram survives the
+      volume increase is the point of drawing it this way.
+    </p>
+  </section>
+
+  <!-- ============ 7. GAPS ============ -->
+  <section>
+    <div class="sec-head"><span class="sec-num">07</span><h2>Known trade-offs and next steps</h2></div>
+    <p class="sec-sub">Stated explicitly rather than left for the reader to find.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:26%">Area</th><th>Current state</th><th style="width:34%">Next step</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Sync atomicity</b></td>
+            <td>Per-collection delete-and-insert with no transaction, so a mid-cycle failure can leave entities refreshed unevenly and reads during a cycle can see an empty collection.</td>
+            <td>Idempotent <code>bulkWrite</code> upserts plus a sync-version marker; no destructive window.</td>
+          </tr>
+          <tr>
+            <td><b>Retry policy</b></td>
+            <td>A failed export aborts the cycle and relies on the next tick. Job polling has no maximum attempt budget.</td>
+            <td>Per-entity retry with exponential backoff and a bounded poll budget.</td>
+          </tr>
+          <tr>
+            <td><b>Authentication</b></td>
+            <td>All portal endpoints are open; the UI has a static user in the shell but no auth flow. Acceptable for an assessment, not for production.</td>
+            <td>JWT or session auth on the API, RBAC so an RM sees only their own book.</td>
+          </tr>
+          <tr>
+            <td><b>Configuration</b></td>
+            <td>Env var names in the code and in the <code>.env.example</code> files have drifted (<code>MONGO_URI</code> vs <code>MONGODB_URI</code>, <code>BSE_BASE_URL</code> vs <code>MOCK_BSE_BASE_URL</code>, <code>VITE_API_URL</code> vs <code>VITE_API_BASE_URL</code>), so a fresh clone will not boot from the examples alone.</td>
+            <td>Align the example files to the code and validate required config at startup, failing fast.</td>
+          </tr>
+          <tr>
+            <td><b>Secrets</b></td>
+            <td>Local <code>.env</code> files contain live Atlas credentials. They are gitignored, but the credential itself is shared across services.</td>
+            <td>Rotate, move to a secret manager, and use per-service database users with least privilege.</td>
+          </tr>
+          <tr>
+            <td><b>Tests</b></td>
+            <td>No automated tests; correctness of the sync handshake is verified by running it and reading the sync log.</td>
+            <td>Integration tests around the export handshake with a stubbed upstream, covering the failure and timeout paths.</td>
+          </tr>
+          <tr>
+            <td><b>Dashboard fidelity</b></td>
+            <td>Some analytics dimensions (buy/sell split, segment, execution outcomes) are derived heuristically because the seeded dataset does not carry those fields.</td>
+            <td>Extend the upstream schema so these become real attributes rather than derived ones.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Arham Fintech Assessment &middot; Architecture reference</span>
+    <span>Mock BSE API <a href="https://arham-fintech-assessment-production.up.railway.app/" style="color:var(--brand); text-decoration:none;">arham-fintech-assessment-production.up.railway.app</a> &nbsp;&#183;&nbsp; Internal Portal <a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none;">arham-fintech-assessment-internal-0cc4.up.railway.app</a> &nbsp;&#183;&nbsp; Frontend <a href="https://arham-fintech-assessment.vercel.app/" style="color:var(--brand); text-decoration:none;">arham-fintech-assessment.vercel.app</a></span>
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById("themeBtn");
+    var saved = null;
+    try { saved = localStorage.getItem("arch-theme"); } catch (e) {}
+    if (saved) root.dataset.theme = saved;
+    function label() { btn.textContent = root.dataset.theme === "dark" ? "Light mode" : "Dark mode"; }
+    label();
+    btn.addEventListener("click", function () {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("arch-theme", root.dataset.theme); } catch (e) {}
+      label();
+    });
+  })();
+</script>
+</body>
+</html>
