@@ -1,9 +1,9 @@
 const express = require("express");
 const { getDashboardStats, getDashboardAnalytics } = require("../controller/dashboardController");
-
+const syncMiddleware = require("../middleware/syncMiddleware");
 const router = express.Router();
 
-router.get("/", getDashboardStats);
-router.get("/analytics", getDashboardAnalytics);
+router.get("/", syncMiddleware, getDashboardStats);
+router.get("/analytics", syncMiddleware, getDashboardAnalytics);
 
 module.exports = router;
