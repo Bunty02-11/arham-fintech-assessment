@@ -146,6 +146,7 @@
   .flow { stroke: var(--line-2); stroke-width: 1.6; fill: none; }
   .flow-b { stroke: var(--brand); stroke-width: 1.8; fill: none; }
   .flow-g { stroke: var(--green); stroke-width: 1.8; fill: none; }
+  .flow-d { stroke: var(--brand); stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
   .flow-lbl { fill: var(--ink-2); font-size: 11px; font-weight: 560; }
   .flow-lbl-b { fill: var(--brand); font-size: 11px; font-weight: 600; }
   .flow-lbl-g { fill: var(--green); font-size: 11px; font-weight: 600; }
@@ -168,7 +169,8 @@
   .er-head-o { fill: var(--orange-soft); } .er-title-o { fill: var(--orange); }
   .er-head-p { fill: var(--purple-soft); } .er-title-p { fill: var(--purple); }
   .er-head-t { fill: var(--teal-soft); }   .er-title-t { fill: var(--teal); }
-  .er-title-b, .er-title-g, .er-title-o, .er-title-p, .er-title-t {
+  .er-head-r { fill: var(--red-soft); }    .er-title-r { fill: var(--red); }
+  .er-title-b, .er-title-g, .er-title-o, .er-title-p, .er-title-t, .er-title-r {
     font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
     font-size: 12.5px; font-weight: 700;
   }
@@ -313,14 +315,15 @@
       <div><b>Services</b> &nbsp;3 (independently deployable)</div>
       <div><b>Stack</b> &nbsp;Node 
         &middot; Express 5 &middot; MongoDB &middot; React 19</div>
-      <div><b>Version</b> &nbsp;1.0 — single-page reference</div>
+      <div><b>Sync model</b> &nbsp;On-demand, cache-gated</div>
+      <div><b>Version</b> &nbsp;2.0 — single-page reference</div>
     </div>
   </header>
 
   <!-- ============ 1. OVERVIEW ============ -->
   <section>
     <div class="sec-head"><span class="sec-num">01</span><h2>System overview</h2></div>
-    <p class="sec-sub">Three processes, one direction of data flow, no shared code between the external system and the portal.</p>
+    <p class="sec-sub">Three processes and one direction of data flow — the only thing travelling the other way is the request that tells the portal its cache has expired.</p>
 
     <div class="strip">
       <div class="chip">
@@ -331,7 +334,7 @@
       <div class="chip">
         <div class="k">Internal Portal</div>
         <div class="v" style="font-size:13px; line-height:1.35; word-break:break-all;">Railway</div>
-        <div class="n"><a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none; word-break:break-all;">arham-fintech-assessment-internal-0cc4.up.railway.app</a><br>Sync worker (node-cron) writes; REST API reads. The only service the frontend ever talks to.</div>
+        <div class="n"><a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none; word-break:break-all;">arham-fintech-assessment-internal-0cc4.up.railway.app</a><br>Read API plus a cache-gated sync engine that an incoming request triggers. The only service the frontend talks to.</div>
       </div>
       <div class="chip">
         <div class="k">Local Store</div>
@@ -349,11 +352,11 @@
   <!-- ============ 2. DIAGRAM ============ -->
   <section>
     <div class="sec-head"><span class="sec-num">02</span><h2>Architecture diagram</h2></div>
-    <p class="sec-sub">Blue = outbound integration with the external system. Green = the local read path that serves the UI.</p>
+    <p class="sec-sub">Blue = outbound integration with the external system. Green = the local read path that serves the UI. Dashed blue = the request that wakes the sync engine up.</p>
 
     <div class="card diagram-wrap">
-      <svg class="arch" viewBox="0 0 1040 690" role="img"
-           aria-label="Architecture diagram: Mock BSE API exchanges export jobs with the Internal Portal sync worker, which writes to MongoDB; the Express REST API reads from MongoDB and serves the React frontend.">
+      <svg class="arch" viewBox="0 0 1060 800" role="img"
+           aria-label="Architecture diagram: an incoming API request triggers the portal's sync engine, which exchanges export jobs with the Mock BSE API and upserts the results into MongoDB; the Express REST API reads from MongoDB and serves the React frontend without waiting for the sync.">
         <defs>
           <marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" class="head-b" />
@@ -367,149 +370,163 @@
         </defs>
 
         <!-- lanes -->
-        <rect class="lane" x="18"  y="26" width="290" height="640" rx="14" />
-        <rect class="lane" x="330" y="26" width="382" height="640" rx="14" />
-        <rect class="lane" x="734" y="26" width="288" height="640" rx="14" />
+        <rect class="lane" x="18"  y="26" width="292" height="754" rx="14" />
+        <rect class="lane" x="326" y="26" width="396" height="754" rx="14" />
+        <rect class="lane" x="738" y="26" width="304" height="754" rx="14" />
         <text class="lane-label" x="34"  y="50">External system</text>
-        <text class="lane-label" x="346" y="50">Internal portal (owned)</text>
-        <text class="lane-label" x="750" y="50">Presentation</text>
+        <text class="lane-label" x="342" y="50">Internal portal (owned)</text>
+        <text class="lane-label" x="754" y="50">Presentation</text>
 
         <!-- ===== Mock BSE API ===== -->
-        <rect class="box" x="36" y="72" width="254" height="270" rx="12" />
-        <rect class="accent-orange" x="50" y="72" width="226" height="3.5" rx="2" />
+        <rect class="box" x="36" y="72" width="256" height="264" rx="12" />
+        <rect class="accent-orange" x="50" y="72" width="228" height="3.5" rx="2" />
         <text class="box-title" x="56" y="102">Mock BSE API</text>
-        <text class="box-sub"   x="56" y="119">Railway · production</text>
-        <rect class="port" x="220" y="88" width="56" height="18" rx="5" />
-        <text class="port-t" x="232" y="101">live</text>
+        <text class="box-sub"   x="56" y="119">Railway &middot; Express 5 + Mongoose</text>
+        <rect class="port" x="222" y="88" width="56" height="18" rx="5" />
+        <text class="port-t" x="234" y="101">live</text>
 
-        <line x1="56" y1="132" x2="270" y2="132" stroke="var(--line)" stroke-width="1" />
+        <line x1="56" y1="132" x2="272" y2="132" stroke="var(--line)" stroke-width="1" />
         <text class="mono" x="56" y="152">POST /api/clients/export</text>
         <text class="mono" x="56" y="170">GET&#160; /api/clients/export/:jobId</text>
         <text class="mono" x="56" y="188">POST /api/trades/export</text>
         <text class="mono" x="56" y="206">GET&#160; /api/trades/export/:jobId</text>
         <text class="mono" x="56" y="224">GET&#160; /api/employees</text>
         <text class="mono" x="56" y="242">GET&#160; /api/mappings</text>
-        <line x1="56" y1="258" x2="270" y2="258" stroke="var(--line)" stroke-width="1" />
+        <line x1="56" y1="258" x2="272" y2="258" stroke="var(--line)" stroke-width="1" />
         <text class="item" x="56" y="279">Job doc: pending &#8594; processing &#8594;</text>
         <text class="item" x="56" y="297">completed / failed</text>
-        <text class="item" x="56" y="320">Progress 10 &#8594; 25 &#8594; 40 &#8594; 70 &#8594; 100</text>
+        <text class="item" x="56" y="318">Progress 10 &#8594; 25 &#8594; 40 &#8594; 70 &#8594; 100</text>
 
         <!-- seeded volumes -->
-        <rect class="box" x="36" y="370" width="254" height="106" rx="12" />
-        <text class="box-title" x="56" y="398">Seeded dataset</text>
-        <text class="item" x="56" y="421">20 employees &middot; 300 clients</text>
-        <text class="item" x="56" y="439">300 employee&#8594;client mappings</text>
-        <text class="item" x="56" y="457">5,000 trades over the last 90 days</text>
+        <rect class="box" x="36" y="364" width="256" height="110" rx="12" />
+        <text class="box-title" x="56" y="392">Seeded dataset</text>
+        <text class="item" x="56" y="415">20 employees &middot; 300 clients</text>
+        <text class="item" x="56" y="433">300 employee&#8594;client mappings</text>
+        <text class="item" x="56" y="451">5,000 trades over the last 90 days</text>
 
         <!-- knobs -->
-        <rect class="box" x="36" y="504" width="254" height="152" rx="12" />
-        <text class="box-title" x="56" y="532">Real-world behaviour, simulated</text>
-        <text class="mono" x="56" y="557">EXPORT_DELAY_MS = 600000 / step</text>
-        <text class="mono" x="56" y="575">FAILURE_RATE = 0.2</text>
-        <text class="item" x="56" y="600">Export latency &#8776; 4 &times; delay &#8776; 20 s</text>
-        <text class="item" x="56" y="620">Failure rolled per job, independently</text>
-        <text class="item" x="56" y="640">No webhooks — the client must poll</text>
+        <rect class="box" x="36" y="502" width="256" height="170" rx="12" />
+        <text class="box-title" x="56" y="530">Real-world behaviour, simulated</text>
+        <text class="mono" x="56" y="555">EXPORT_DELAY_MS = 5000</text>
+        <text class="mono" x="56" y="573">FAILURE_RATE = 0.2</text>
+        <text class="item" x="56" y="598">Four staged delays &#8776; 20 s per export</text>
+        <text class="item" x="56" y="618">Failure rolled once, at the 40% mark</text>
+        <text class="item" x="56" y="638">No webhooks — the client must poll</text>
+        <text class="item" x="56" y="658">Whole result array lives in the job doc</text>
 
-        <!-- ===== Sync worker ===== -->
-        <rect class="box" x="348" y="72" width="346" height="216" rx="12" />
-        <rect class="accent-brand" x="362" y="72" width="318" height="3.5" rx="2" />
-        <text class="box-title" x="368" y="102">Sync Worker</text>
-        <text class="box-sub"   x="368" y="119">src/cron/syncCron.js &middot; src/worker/syncWorker.js</text>
-        <line x1="368" y1="132" x2="674" y2="132" stroke="var(--line)" stroke-width="1" />
-        <text class="item" x="368" y="152">node-cron schedule <tspan class="mono">*/1 * * * *</tspan></text>
-        <text class="item" x="368" y="172">Overlap guard: skips tick if still running</text>
-        <text class="item" x="368" y="192">Polls job status every 2,000 ms until resolved</text>
-        <text class="item" x="368" y="212">Replaces each collection within one cycle</text>
-        <text class="item" x="368" y="232">Writes a SyncLog row every cycle</text>
-        <text class="item" x="368" y="252">Failure is contained — the tick never throws</text>
-        <text class="box-sub" x="368" y="274">axios client, 30 s timeout, BSE_BASE_URL</text>
+        <!-- ===== Sync engine ===== -->
+        <rect class="box" x="344" y="72" width="340" height="264" rx="12" />
+        <rect class="accent-brand" x="358" y="72" width="312" height="3.5" rx="2" />
+        <text class="box-title" x="364" y="102">Sync engine</text>
+        <text class="box-sub"   x="364" y="119">src/services &middot; src/util — no cron, no worker process</text>
+        <line x1="364" y1="132" x2="664" y2="132" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="364" y="152">Gate: lastSync within CACHE_TIME &#8594; skip</text>
+        <text class="item" x="364" y="172">Lock: findOneAndUpdate on syncRunning</text>
+        <text class="item" x="364" y="192">Four upstream operations, run in sequence</text>
+        <text class="item" x="364" y="212">retry(): 3 attempts, 2 s &#8594; 4 s backoff</text>
+        <text class="item" x="364" y="232">Poll budget: 30 attempts &times; 2 s per export</text>
+        <text class="item" x="364" y="252">bulkUpsert(): upsert by external id, then prune</text>
+        <text class="item" x="364" y="272">Writes a SyncLog row on success and failure</text>
+        <text class="item" x="364" y="292">Contained — never throws into the request</text>
+        <text class="box-sub" x="364" y="316">axios &middot; 30 s timeout &middot; BSE_BASE_URL</text>
 
         <!-- ===== MongoDB ===== -->
-        <rect class="box" x="348" y="316" width="346" height="112" rx="12" />
-        <rect class="accent-green" x="362" y="316" width="318" height="3.5" rx="2" />
-        <text class="box-title" x="368" y="346">MongoDB Atlas</text>
-        <text class="box-sub"   x="368" y="363">internal_portal_db &middot; single source of truth</text>
-        <text class="mono" x="368" y="388">clients &middot; employees &middot; trades</text>
-        <text class="mono" x="368" y="406">mappings &middot; synclogs</text>
+        <rect class="box" x="344" y="364" width="340" height="110" rx="12" />
+        <rect class="accent-green" x="358" y="364" width="312" height="3.5" rx="2" />
+        <text class="box-title" x="364" y="392">MongoDB Atlas</text>
+        <text class="box-sub"   x="364" y="409">internal_portal_db &middot; single source of truth</text>
+        <text class="mono" x="364" y="434">clients &middot; employees &middot; trades &middot; mappings</text>
+        <text class="mono" x="364" y="452">synclogs &middot; syncmetadatas</text>
 
         <!-- ===== REST API ===== -->
-        <rect class="box" x="348" y="460" width="346" height="200" rx="12" />
-        <rect class="accent-purple" x="362" y="460" width="318" height="3.5" rx="2" />
-        <text class="box-title" x="368" y="490">Express REST API</text>
-        <text class="box-sub"   x="368" y="507">read-only &middot; stateless &middot; Railway</text>
-        <rect class="port" x="624" y="476" width="56" height="18" rx="5" />
-        <text class="port-t" x="636" y="489">live</text>
-        <line x1="368" y1="520" x2="674" y2="520" stroke="var(--line)" stroke-width="1" />
-        <text class="mono" x="368" y="540">GET /api/clients&#160;&#160;&#160;&#8594; paginated</text>
-        <text class="mono" x="368" y="558">GET /api/trades&#160;&#160;&#160;&#160;&#8594; paginated + filters</text>
-        <text class="mono" x="368" y="576">GET /api/employees</text>
-        <text class="mono" x="368" y="594">GET /api/mappings/:employeeId</text>
-        <text class="mono" x="368" y="612">GET /api/incentives&#160;&#8594; derived, 5%</text>
-        <text class="mono" x="368" y="630">GET /api/dashboard[/analytics]</text>
-        <text class="box-sub" x="368" y="651">Validates page / limit, dates, numeric ids</text>
+        <rect class="box" x="344" y="502" width="340" height="246" rx="12" />
+        <rect class="accent-purple" x="358" y="502" width="312" height="3.5" rx="2" />
+        <text class="box-title" x="364" y="532">Express REST API</text>
+        <text class="box-sub"   x="364" y="549">stateless reads &middot; syncMiddleware on every route</text>
+        <rect class="port" x="614" y="518" width="56" height="18" rx="5" />
+        <text class="port-t" x="626" y="531">live</text>
+        <line x1="364" y1="562" x2="664" y2="562" stroke="var(--line)" stroke-width="1" />
+        <text class="mono" x="364" y="582">GET /api/clients&#160;&#160;&#160;&#8594; paginated</text>
+        <text class="mono" x="364" y="600">GET /api/trades&#160;&#160;&#160;&#160;&#8594; paginated + filters</text>
+        <text class="mono" x="364" y="618">GET /api/employees</text>
+        <text class="mono" x="364" y="636">GET /api/mappings/:employeeId</text>
+        <text class="mono" x="364" y="654">GET /api/incentives&#160;&#8594; derived, 5%</text>
+        <text class="mono" x="364" y="672">GET /api/dashboard[/analytics]</text>
+        <line x1="364" y1="688" x2="664" y2="688" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="364" y="708">syncMiddleware fires the sync, then next()</text>
+        <text class="item" x="364" y="728">Validates page / limit, dates, numeric ids</text>
 
         <!-- ===== consumer contract ===== -->
-        <rect class="box" x="752" y="72" width="252" height="216" rx="12" />
-        <text class="box-title" x="772" y="102">Consumer contract</text>
-        <text class="box-sub"   x="772" y="119">what the UI is allowed to assume</text>
-        <line x1="772" y1="132" x2="984" y2="132" stroke="var(--line)" stroke-width="1" />
-        <text class="item" x="772" y="152">One base URL, one service</text>
-        <text class="item" x="772" y="172">No knowledge of BSE, jobs or polling</text>
-        <text class="item" x="772" y="192">Pagination + filters resolved server-side</text>
-        <text class="item" x="772" y="212">Payload size scales with page, not data</text>
-        <text class="item" x="772" y="232">Reads never block on the upstream</text>
-        <text class="item" x="772" y="252">Contract unchanged at 100&times; volume</text>
-        <text class="box-sub" x="772" y="274">VITE_API_URL &#8594; portal base URL only</text>
+        <rect class="box" x="756" y="72" width="268" height="230" rx="12" />
+        <text class="box-title" x="776" y="102">Consumer contract</text>
+        <text class="box-sub"   x="776" y="119">what the UI is allowed to assume</text>
+        <line x1="776" y1="132" x2="1004" y2="132" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="776" y="152">One base URL, one service</text>
+        <text class="item" x="776" y="172">No knowledge of BSE, jobs or polling</text>
+        <text class="item" x="776" y="192">Pagination + filters resolved server-side</text>
+        <text class="item" x="776" y="212">Reads never block on the upstream sync</text>
+        <text class="item" x="776" y="232">Payload size scales with page, not data</text>
+        <text class="item" x="776" y="252">Data may be up to CACHE_TIME behind</text>
+        <text class="item" x="776" y="272">Contract unchanged at 100&times; volume</text>
+        <text class="box-sub" x="776" y="294">VITE_API_URL &#8594; portal base URL only</text>
 
         <!-- ===== Frontend ===== -->
-        <rect class="box" x="752" y="316" width="252" height="344" rx="12" />
-        <rect class="accent-brand" x="766" y="316" width="224" height="3.5" rx="2" />
-        <text class="box-title" x="772" y="346">React Frontend</text>
-        <text class="box-sub"   x="772" y="363">Vercel &middot; React 19 + Vite</text>
-        <rect class="port" x="934" y="332" width="56" height="18" rx="5" />
-        <text class="port-t" x="946" y="345">live</text>
-        <line x1="772" y1="376" x2="984" y2="376" stroke="var(--line)" stroke-width="1" />
-        <text class="item" x="772" y="398">/ &#8195;Dashboard, 4 analytics tabs</text>
-        <text class="item" x="772" y="420">/clients&#8195;paginated directory</text>
-        <text class="item" x="772" y="442">/employees&#8195;RM directory</text>
-        <text class="item" x="772" y="464">/my-clients&#8195;RM book lookup</text>
-        <text class="item" x="772" y="486">/trades&#8195;filterable blotter</text>
-        <text class="item" x="772" y="508">/incentives&#8195;payout per RM</text>
-        <line x1="772" y1="526" x2="984" y2="526" stroke="var(--line)" stroke-width="1" />
-        <text class="item" x="772" y="548">Server-side pagination throughout</text>
-        <text class="item" x="772" y="570">Stale-response guard on every fetch</text>
-        <text class="item" x="772" y="592">Light / dark theming</text>
-        <text class="item" x="772" y="614">Line, bar, donut, scatter, heatmap</text>
-        <text class="item" x="772" y="640">Health tab reads the sync log</text>
+        <rect class="box" x="756" y="330" width="268" height="418" rx="12" />
+        <rect class="accent-brand" x="770" y="330" width="240" height="3.5" rx="2" />
+        <text class="box-title" x="776" y="360">React Frontend</text>
+        <text class="box-sub"   x="776" y="377">Vercel &middot; React 19 + Vite + Recharts</text>
+        <rect class="port" x="954" y="346" width="56" height="18" rx="5" />
+        <text class="port-t" x="966" y="359">live</text>
+        <line x1="776" y1="390" x2="1004" y2="390" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="776" y="412">/ &#8195;Dashboard, 4 analytics tabs</text>
+        <text class="item" x="776" y="434">/clients&#8195;paginated directory</text>
+        <text class="item" x="776" y="456">/employees&#8195;RM directory</text>
+        <text class="item" x="776" y="478">/my-clients&#8195;RM book lookup</text>
+        <text class="item" x="776" y="500">/trades&#8195;filterable blotter</text>
+        <text class="item" x="776" y="522">/incentives&#8195;payout per RM</text>
+        <line x1="776" y1="540" x2="1004" y2="540" stroke="var(--line)" stroke-width="1" />
+        <text class="item" x="776" y="562">Server-side pagination throughout</text>
+        <text class="item" x="776" y="584">Stale-response guard on every fetch</text>
+        <text class="item" x="776" y="606">Light / dark theming</text>
+        <text class="item" x="776" y="628">Line, bar, donut, scatter, heatmap</text>
+        <text class="item" x="776" y="650">System Health tab reads the sync log</text>
+        <text class="item" x="776" y="672">Single axios client, 30 s timeout</text>
+        <text class="item" x="776" y="694">Never contacts the Mock BSE API</text>
+        <text class="box-sub" x="776" y="722">6 routes &middot; one base URL</text>
 
-        <!-- ===== flows: BSE <-> worker ===== -->
-        <path class="flow-b" d="M290,152 L348,152" marker-end="url(#ah-b)" />
-        <text class="flow-lbl-b" x="319" y="144" text-anchor="middle">request</text>
-        <path class="flow-b" d="M348,200 L290,200" marker-end="url(#ah-b)" />
-        <text class="flow-lbl-b" x="319" y="192" text-anchor="middle">poll</text>
-        <path class="flow-b" d="M290,248 L348,248" marker-end="url(#ah-b)" />
-        <text class="flow-lbl-b" x="319" y="240" text-anchor="middle">result</text>
+        <!-- ===== flows: sync engine <-> BSE ===== -->
+        <path class="flow-b" d="M344,140 L292,140" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="318" y="132" text-anchor="middle">export</text>
+        <path class="flow-b" d="M344,190 L292,190" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="318" y="182" text-anchor="middle">poll</text>
+        <path class="flow-b" d="M292,240 L344,240" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="318" y="232" text-anchor="middle">result</text>
 
-        <!-- worker -> mongo -->
-        <path class="flow-b" d="M521,288 L521,316" marker-end="url(#ah-b)" />
-        <text class="flow-lbl-b" x="531" y="306">write &middot; replace per collection</text>
+        <!-- sync engine -> mongo -->
+        <path class="flow-b" d="M514,336 L514,364" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" x="524" y="355">upsert &middot; keyed on external id</text>
 
         <!-- mongo -> api -->
-        <path class="flow-g" d="M521,428 L521,460" marker-end="url(#ah-g)" />
-        <text class="flow-lbl-g" x="531" y="449">read &middot; find / aggregate</text>
+        <path class="flow-g" d="M514,474 L514,502" marker-end="url(#ah-g)" />
+        <text class="flow-lbl-g" x="524" y="493">read &middot; find / aggregate</text>
 
         <!-- api -> frontend -->
-        <path class="flow-g" d="M694,556 L752,556" marker-end="url(#ah-g)" />
-        <text class="flow-lbl-g" x="723" y="548" text-anchor="middle">JSON</text>
-        <path class="flow" d="M752,596 L694,596" marker-end="url(#ah-n)" />
-        <text class="flow-lbl" x="723" y="588" text-anchor="middle">params</text>
+        <path class="flow-g" d="M684,620 L756,620" marker-end="url(#ah-g)" />
+        <text class="flow-lbl-g" x="720" y="612" text-anchor="middle">JSON</text>
+        <path class="flow" d="M756,660 L684,660" marker-end="url(#ah-n)" />
+        <text class="flow-lbl" x="720" y="652" text-anchor="middle">params</text>
+
+        <!-- request wakes the sync engine: the defining loop of this design -->
+        <path class="flow-d" d="M684,540 H694 Q700,540 700,534 V116 Q700,110 694,110 H684" marker-end="url(#ah-b)" />
+        <text class="flow-lbl-b" transform="rotate(-90 716 330)" x="716" y="330" text-anchor="middle">ensureDataFresh() &middot; non-blocking</text>
 
         <!-- source data belongs to the mock -->
-        <path class="flow" d="M163,370 L163,342" stroke-dasharray="4 4" marker-end="url(#ah-n)" />
+        <path class="flow" d="M164,364 L164,336" stroke-dasharray="4 4" marker-end="url(#ah-n)" />
       </svg>
       <div class="legend">
         <span><i style="border-color: var(--brand)"></i>Integration &amp; write path</span>
         <span><i style="border-color: var(--green)"></i>Local read path</span>
+        <span><i style="border-color: var(--brand); border-top-style: dashed"></i>Request-triggered sync — fires and returns immediately</span>
         <span><i style="border-color: var(--line-2); border-top-style: dashed"></i>Logical relationship</span>
         <span>The frontend has no route to the Mock BSE API — by design.</span>
       </div>
@@ -519,42 +536,54 @@
   <!-- ============ 3. SYNC CONTRACT ============ -->
   <section>
     <div class="sec-head"><span class="sec-num">03</span><h2>The sync cycle, step by step</h2></div>
-    <p class="sec-sub">One cron tick performs four upstream operations. Two are simple reads; two are the async export handshake.</p>
+    <p class="sec-sub">An incoming read request is the trigger. Two gates decide whether a cycle actually runs; the cycle itself performs four upstream operations — two simple reads and two async export handshakes.</p>
 
     <div class="card">
       <table>
         <thead>
-          <tr><th style="width:44px">#</th><th style="width:30%">Operation</th><th>What happens</th><th class="num" style="width:112px">Typical time</th></tr>
+          <tr><th style="width:44px">#</th><th style="width:30%">Stage</th><th>What happens</th><th class="num" style="width:112px">Typical time</th></tr>
         </thead>
         <tbody>
           <tr>
+            <td class="step">0</td>
+            <td><b>Trigger</b><br><code>syncMiddleware</code></td>
+            <td>Every read route runs the middleware first. It calls <code>ensureDataFresh()</code> without awaiting it and immediately calls <code>next()</code>, so the request is served from whatever is already in MongoDB. A rejected sync is caught and logged, never surfaced to the caller.</td>
+            <td class="num">~0 ms</td>
+          </tr>
+          <tr>
             <td class="step">1</td>
-            <td><b>Employees</b><br><code>GET /employees</code></td>
-            <td>Synchronous read. The collection is replaced with the upstream list; the row count is accumulated into the sync log.</td>
-            <td class="num">&lt; 1 s</td>
+            <td><b>Cache gate</b><br><code>syncmetadatas</code></td>
+            <td>The single <code>GLOBAL_SYNC</code> document holds <code>lastSync</code>. If the last successful sync is newer than <code>CACHE_TIME</code> (5 minutes), the call returns immediately. This is what stops every page view from hitting the exchange.</td>
+            <td class="num">&lt; 10 ms</td>
           </tr>
           <tr>
             <td class="step">2</td>
-            <td><b>Mappings</b><br><code>GET /mappings</code></td>
-            <td>Same pattern. Mappings are the employee&#8594;client relationship that both <code>/mappings/:employeeId</code> and the incentive calculation depend on.</td>
-            <td class="num">&lt; 1 s</td>
+            <td><b>Lock</b><br><code>syncRunning</code></td>
+            <td>A single <code>findOneAndUpdate</code> matching <code>syncRunning: false</code> and setting it to <code>true</code> acquires the lock atomically. Concurrent requests that lose the race get <code>null</code> back and return. One database round-trip, no in-process flag, so it holds across replicas.</td>
+            <td class="num">&lt; 10 ms</td>
           </tr>
           <tr>
             <td class="step">3</td>
-            <td><b>Client export</b><br><code>POST /clients/export</code></td>
-            <td>Returns <code>202</code> with a <code>jobId</code> immediately. The worker then polls <code>GET /clients/export/:jobId</code> every 2 s, logging progress, until the job reports <code>completed</code> (result payload attached) or <code>failed</code>.</td>
-            <td class="num">~20 s</td>
+            <td><b>Employees &amp; mappings</b><br><code>GET /employees</code> &middot; <code>GET /mappings</code></td>
+            <td>Two synchronous reads, each wrapped in <code>retry()</code>. Results are upserted by <code>employeeId</code> and by the <code>employeeId + clientId</code> pair respectively.</td>
+            <td class="num">&lt; 2 s</td>
           </tr>
           <tr>
             <td class="step">4</td>
+            <td><b>Client export</b><br><code>POST /clients/export</code></td>
+            <td>Returns a <code>jobId</code> immediately. <code>waitForExport</code> then polls <code>GET /clients/export/:jobId</code> every <code>POLL_INTERVAL</code> (2 s), logging progress, until the job reports <code>completed</code> or <code>failed</code> — or until the <code>MAX_POLL_ATTEMPTS</code> budget of 30 polls is spent, which throws a timeout rather than looping forever.</td>
+            <td class="num">~20 s</td>
+          </tr>
+          <tr>
+            <td class="step">5</td>
             <td><b>Trade export</b><br><code>POST /trades/export</code></td>
             <td>Identical handshake for the larger trade dataset. Each job independently rolls the 20% failure dice at the 40% progress mark.</td>
             <td class="num">~20 s</td>
           </tr>
           <tr>
-            <td class="step">5</td>
-            <td><b>Sync log</b></td>
-            <td>Success or failure is recorded in <code>synclogs</code> with duration, record count, poll count and error message. This is what the dashboard's <em>System Health</em> tab reads — the pipeline observes itself.</td>
+            <td class="step">6</td>
+            <td><b>Release &amp; record</b><br><code>synclogs</code></td>
+            <td>The lock is released and <code>lastSyncStatus</code> written either way; <code>lastSync</code> is stamped only on success, so a failed cycle leaves the cache expired and the next request retries. A <code>SyncLog</code> row captures duration, record count, poll count and error — this is what the dashboard's <em>System Health</em> tab reads.</td>
             <td class="num">&lt; 1 s</td>
           </tr>
         </tbody>
@@ -562,12 +591,28 @@
     </div>
 
     <div class="callout info" style="margin-top:14px">
+      <h4>Why the trigger is a request rather than a schedule</h4>
+      <p>
+        There is no cron and no worker process — the portal is a single Express app. Freshness is defined against
+        <em>reads</em>, which is the only time staleness is observable: if nobody is looking at the portal, there is
+        nothing to keep fresh, and the first visitor after the cache expires pays nothing because the sync runs behind
+        their response rather than in front of it.
+      </p>
+      <p>
+        The cost is stated plainly: <b>the request that triggers a sync is served the old data</b>. Fresh rows land
+        roughly 40&nbsp;s later, on a subsequent request. That is the deliberate trade — bounded staleness in exchange
+        for a read path that never waits on the exchange.
+      </p>
+    </div>
+
+    <div class="callout" style="margin-top:14px">
       <h4>Why the failure simulation matters</h4>
       <p>
         With a 20% failure rate rolled independently per export, roughly <b>36% of cycles fail at least one export</b>.
-        That is deliberate: it means the happy path can never be the only path that works. A failed export aborts the
-        cycle, is written to the sync log, and is <em>not</em> retried in place — the next scheduled tick is the retry.
-        Because every step is a full replace keyed on external IDs, re-running is safe and produces the same end state.
+        That is deliberate: the happy path can never be the only path that works. A failed export is retried up to
+        <code>MAX_RETRIES</code> times with 2&nbsp;s&nbsp;&#8594;&nbsp;4&nbsp;s backoff, and if it still fails the cycle
+        aborts, releases the lock and writes the failure to the sync log. Because every write is an idempotent upsert
+        keyed on external IDs, re-running is safe and converges on the same end state.
       </p>
     </div>
   </section>
@@ -596,13 +641,15 @@
         <h3>Why polling instead of webhooks</h3>
         <p>
           The upstream exposes only job-status endpoints, which mirrors how most exchange and back-office systems
-          actually behave: no outbound callbacks, the client must ask. The worker polls at a fixed 2-second interval
-          until the job resolves.
+          actually behave: no outbound callbacks, the client must ask. <code>waitForExport</code> polls at a fixed
+          <code>POLL_INTERVAL</code> until the job resolves, bounded by <code>MAX_POLL_ATTEMPTS</code> so a job that
+          never resolves fails loudly instead of pinning the loop forever.
         </p>
         <p>
           The upside is that export latency becomes a configuration detail, not a code concern —
-          <code>EXPORT_DELAY_MS</code> can go from 5 seconds to 5 minutes and the integration still completes without
-          a single line changing. There is no assumption anywhere about how long an export "should" take.
+          <code>EXPORT_DELAY_MS</code> can go from 5 seconds to a minute and the integration still completes without
+          a single line changing, as long as the poll budget covers it. There is no assumption anywhere about how
+          long an export "should" take.
         </p>
       </div>
 
@@ -623,44 +670,60 @@
       <div class="card why p">
         <h3>Why reads are separated from the sync path</h3>
         <p>
-          Read traffic (dashboards, tables) and write traffic (sync jobs) have completely different load shapes and
-          failure modes. Keeping them as distinct concerns — <code>src/controller</code> and <code>src/routes</code>
-          for reads, <code>src/worker</code> and <code>src/cron</code> for writes, sharing only the models — means the
-          worker can be extracted into its own process later with zero change to the API contract.
+          Read traffic (dashboards, tables) and write traffic (sync cycles) have completely different load shapes and
+          failure modes. They stay distinct concerns — <code>src/controller</code> and <code>src/routes</code> for
+          reads, <code>src/services</code> and <code>src/util</code> for writes, sharing only the models. The
+          middleware is the single seam between them, and it is three lines long.
         </p>
         <p>
-          The REST layer is fully stateless: no sessions, no in-memory caches, no sticky affinity. Horizontal scaling
-          needs no code change.
+          That seam is what keeps the option open: because the sync entry point is one function call and the lock
+          already lives in the database, moving the engine into its own process or behind a queue later is a change
+          to who calls <code>ensureDataFresh()</code>, not a change to the API contract. Meanwhile the REST layer is
+          fully stateless — no sessions, no in-memory caches, no sticky affinity.
         </p>
       </div>
 
       <div class="card why t">
-        <h3>Why node-cron, with an overlap guard</h3>
+        <h3>Why a cache window instead of a scheduler</h3>
         <p>
-          Synchronisation has to happen periodically and unattended. For a single-instance background job,
-          <code>node-cron</code> is enough and keeps the loop readable. The schedule is
-          <code>*/1 * * * *</code> — every minute.
+          An earlier revision ran <code>node-cron</code> every minute inside the API process. That has two problems:
+          it syncs at full rate against an idle portal at 3&nbsp;a.m., and a cycle that overruns its window needs an
+          in-process reentrancy flag that only works while there is exactly one instance.
         </p>
         <p>
-          Because a full cycle can take ~40&nbsp;s of a 60&nbsp;s window, a module-level flag makes ticks
-          non-reentrant: if the previous run is still in flight, the tick is skipped and logged rather than starting a
-          second concurrent sync against the same collections. That guard is the difference between a scheduler and a
-          race condition.
+          Replacing the schedule with a <code>lastSync</code> timestamp checked on read inverts both. Work happens
+          because someone asked for data, the refresh rate is one number (<code>CACHE_TIME</code>) rather than a cron
+          expression plus a guard, and the whole thing stays inside the one process the platform already runs.
         </p>
       </div>
 
       <div class="card why r">
-        <h3>Why full replace per collection, and what it costs</h3>
+        <h3>Why the lock lives in MongoDB, not in memory</h3>
         <p>
-          The upstream export is a complete snapshot, not a delta feed, so each collection is replaced wholesale
-          per cycle. It is trivially correct, needs no watermark or change-tracking on the BSE side, and is safe to
-          re-run — the honest choice at 300 clients and 5,000 trades.
+          Requests arrive concurrently, so the trigger is inherently racy — a dashboard load fires six of them at
+          once. The lock is a single <code>findOneAndUpdate</code> that matches <code>syncRunning: false</code> and
+          flips it to <code>true</code>: whichever request the database serves first gets a document back, everyone
+          else gets <code>null</code> and returns.
         </p>
         <p>
-          The cost is real and worth naming: there is a brief window during a cycle where a collection is empty, and
-          a mid-cycle failure can leave one entity refreshed and another not. Both are acceptable at this volume and
-          both disappear with the change described in the scaling section — <code>bulkWrite</code> upserts keyed on
-          <code>clientId</code>/<code>tradeId</code> instead of delete-then-insert.
+          Because the compare-and-set happens inside the database rather than in a module-level boolean, the guarantee
+          survives horizontal scaling. Two portal instances behind a load balancer still produce exactly one sync,
+          which a process-local flag could never promise.
+        </p>
+      </div>
+
+      <div class="card why o">
+        <h3>Why writes are idempotent upserts</h3>
+        <p>
+          Each entity is written through one <code>bulkWrite</code> of <code>updateOne</code> upserts keyed on the
+          external ID — <code>employeeId</code>, <code>clientId</code>, <code>tradeId</code>, or the
+          <code>employeeId + clientId</code> pair for mappings — followed by a prune of IDs the upstream no longer
+          returns.
+        </p>
+        <p>
+          The earlier delete-then-insert was simpler but left a window where a collection was empty mid-cycle, which
+          a concurrent read could see. Upserting removes that window entirely and makes a half-finished cycle
+          harmless: rows are only ever overwritten in place, so re-running converges rather than corrupting.
         </p>
       </div>
 
@@ -712,9 +775,9 @@
           </tr>
           <tr>
             <td><b>internal-portal</b><br><a href="https://arham-fintech-assessment-internal-0cc4.up.railway.app/" style="color:var(--brand); text-decoration:none; font-size:11.5px; word-break:break-all;">arham-fintech-assessment-internal-0cc4.up.railway.app</a></td>
-            <td>Express 5, Mongoose, axios, node-cron</td>
-            <td>Owns the integration and the read API. Cron-driven sync worker performs the export handshake and lands data locally; controllers serve paginated, filtered, validated reads; incentives and dashboard aggregates are derived at request time; every cycle is recorded in a sync log.</td>
-            <td>7 endpoints &middot; 5 models &middot; sync worker + cron</td>
+            <td>Express 5, Mongoose, axios</td>
+            <td>Owns the integration and the read API. A middleware on every read route triggers a cache-gated, database-locked sync engine that performs the export handshake and upserts results locally; controllers serve paginated, filtered, validated reads; incentives and dashboard aggregates are derived at request time; every cycle is recorded in a sync log.</td>
+            <td>7 endpoints &middot; 6 models &middot; 2 sync services + 2 utils</td>
           </tr>
           <tr>
             <td><b>frontend</b><br><a href="https://arham-fintech-assessment.vercel.app/" style="color:var(--brand); text-decoration:none; font-size:11.5px; word-break:break-all;">arham-fintech-assessment.vercel.app</a></td>
@@ -727,11 +790,11 @@
     </div>
 
     <h3 style="margin:22px 0 6px; font-size:15px; font-weight:660; letter-spacing:-.012em;">Entity–relationship diagram</h3>
-    <p class="sec-sub">Identical schemas upstream and locally, keyed on external IDs so sync is deterministic. Crow's-foot end = many, tick end = one; primary keys in bold.</p>
+    <p class="sec-sub">The four business entities have identical schemas upstream and locally, keyed on external IDs so sync is deterministic. The two dashed boxes exist only in the portal — they are how the pipeline runs itself and reports on itself. Crow's-foot end = many, tick end = one; primary keys in bold.</p>
 
     <div class="card diagram-wrap">
-      <svg class="er" viewBox="0 0 1060 545" role="img"
-           aria-label="Entity relationship diagram: an employee has many mapping rows, each mapping row refers to one client, and a client places many trades. Synclogs stands alone as pipeline telemetry.">
+      <svg class="er" viewBox="0 0 1060 565" role="img"
+           aria-label="Entity relationship diagram: an employee has many mapping rows, each mapping row refers to one client, and a client places many trades. Synclogs and syncmetadatas stand alone as pipeline telemetry and sync state.">
 
         <!-- ===== employees ===== -->
         <rect class="er-box" x="60" y="70" width="250" height="122" rx="10" />
@@ -795,7 +858,25 @@
         <text class="er-field" x="76" y="436">retries</text>
         <text class="er-field" x="76" y="456">error</text>
         <text class="er-field" x="76" y="476">createdAt</text>
-        <text class="er-lbl" x="60" y="516">no relations — telemetry written every cycle, read by the System Health tab</text>
+        <text class="er-lbl" x="60" y="516">one row per cycle — read by the System Health tab</text>
+
+        <!-- ===== syncmetadatas (portal only, the sync state machine) ===== -->
+        <rect class="er-box dashed" x="350" y="290" width="250" height="202" rx="10" />
+        <path class="er-head-r" d="M350,300 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" />
+        <text class="er-title-r" x="366" y="311">syncmetadatas</text>
+        <text class="er-key" x="584" y="311" text-anchor="end">PORTAL ONLY</text>
+        <text class="er-field er-pk" x="366" y="336">key</text>
+        <text class="er-key" x="584" y="336" text-anchor="end">PK &middot; UNIQUE</text>
+        <text class="er-field" x="366" y="356">lastSync</text>
+        <text class="er-key" x="584" y="356" text-anchor="end">CACHE GATE</text>
+        <text class="er-field" x="366" y="376">syncRunning</text>
+        <text class="er-key" x="584" y="376" text-anchor="end">LOCK</text>
+        <text class="er-field" x="366" y="396">lastSyncStatus</text>
+        <text class="er-key" x="584" y="396" text-anchor="end">ENUM</text>
+        <text class="er-field" x="366" y="416">lastError</text>
+        <text class="er-field" x="366" y="436">createdAt</text>
+        <text class="er-field" x="366" y="456">updatedAt</text>
+        <text class="er-lbl" x="350" y="516">exactly one row, key = GLOBAL_SYNC</text>
 
         <!-- ===== employees 1..N mappings ===== -->
         <path class="er-rel" d="M310,151 L430,151" />
@@ -822,7 +903,7 @@
         <text class="er-lbl" x="917" y="260">places</text>
       </svg>
       <div class="legend">
-        <span>Joins are logical, on external IDs — MongoDB enforces the unique keys, the sync worker guarantees referential consistency per cycle.</span>
+        <span>Joins are logical, on external IDs — MongoDB enforces the unique keys, the sync engine guarantees referential consistency per cycle.</span>
         <span>All four business entities are byte-identical upstream and in the portal.</span>
       </div>
     </div>
@@ -853,34 +934,45 @@
           streamed.
         </li>
         <li>
-          <b>The incentives endpoint.</b> It loads every trade into Node memory and fans out per employee on each
-          request. At half a million trades that is hundreds of megabytes of churn per call and seconds of latency.
+          <b>The prune query, hard-stop.</b> <code>bulkUpsert</code> retires vanished rows with
+          <code>deleteMany({ id: { $nin: [...all ids] } })</code>. That builds a query document containing every ID in
+          the export — at 500,000 trades the query itself exceeds the 16&nbsp;MB BSON limit and the write fails. The
+          prune has to become a sync-version marker (<code>deleteMany({ syncVersion: { $ne: current } })</code>) before
+          anything else about volume matters.
         </li>
         <li>
-          <b>The cron window.</b> A cycle already uses ~40&nbsp;s of its 60&nbsp;s slot. At 100&times; the ingestion
-          time alone exceeds the interval, so the overlap guard would start skipping most ticks and effective sync
-          frequency would silently collapse.
+          <b>The incentives endpoint.</b> It loads every trade into Node memory and fans out per employee on each
+          request. At half a million trades that is hundreds of megabytes of churn per call and seconds of latency —
+          and because the sync middleware sits in front of it, that cost is paid on the dashboard's critical path.
+        </li>
+        <li>
+          <b>The cache window collapses.</b> A cycle already takes ~40&nbsp;s against a 5-minute window. At 100&times;
+          ingestion runs far longer than <code>CACHE_TIME</code>, so <code>lastSync</code> is never fresh when the next
+          request arrives: every read triggers a sync attempt, the lock serialises them into one continuous cycle, and
+          the portal never stops importing. The failure is quiet — reads still succeed, they just never catch up.
         </li>
       </ol>
     </div>
 
     <div class="scale">
       <div class="scale-row">
-        <div class="lever">Queue, not cron<small>highest impact</small></div>
+        <div class="lever">Queue, not request-triggered<small>highest impact</small></div>
         <div class="detail">
-          Replace the single sequential loop with a real job queue (BullMQ/Redis or SQS): one job per entity and per
-          export chunk, run by many parallel retryable workers. Export polling stops blocking ingestion, one slow
-          export stops blocking the whole cycle, and retries become a queue property with backoff instead of
-          "wait for the next tick".
+          The middleware trigger is right for this size and wrong for that one: sync work belongs off the request
+          path entirely once a cycle stops fitting inside the cache window. Move to a real job queue (BullMQ/Redis or
+          SQS) — one job per entity and per export chunk, run by many parallel retryable workers, with the middleware
+          reduced to enqueueing a refresh at most once per window. Export polling stops blocking ingestion, one slow
+          export stops blocking everything behind it, and retries become a queue property with backoff.
         </div>
       </div>
       <div class="scale-row">
-        <div class="lever">Idempotent bulk upserts<small>correctness + speed</small></div>
+        <div class="lever">Finish the upsert story<small>correctness + speed</small></div>
         <div class="detail">
-          Swap delete-then-insert for chunked <code>bulkWrite</code> upserts keyed on <code>clientId</code>,
-          <code>tradeId</code> and <code>employeeId</code>, with a sync-version marker to retire rows that vanished
-          upstream. This removes the empty-collection window entirely, makes partial failure harmless, and turns
-          ingestion into batched round-trips instead of a full rewrite of every collection every cycle.
+          The <code>bulkWrite</code> upsert path is already in place; two gaps remain. Chunk it, so a single
+          <code>bulkWrite</code> never carries half a million operations, and replace the <code>$nin</code> prune with
+          a per-cycle <code>syncVersion</code> stamp so retiring vanished rows costs one indexed delete instead of a
+          query containing every ID. Mappings also need the prune they currently skip, since a compound key takes the
+          upsert-only branch and the collection can only grow.
         </div>
       </div>
       <div class="scale-row">
@@ -913,10 +1005,11 @@
       <div class="scale-row">
         <div class="lever">Backpressure upstream<small>protect the source</small></div>
         <div class="detail">
-          Concurrency limits and exponential backoff with jitter on every upstream call, plus a bounded poll budget
-          (the current loop polls indefinitely) and a circuit breaker so a degraded exchange degrades our sync
-          gracefully instead of hammering it. At 100&times;, naive immediate retries are indistinguishable from a
-          denial-of-service against the source.
+          Exponential backoff and a bounded poll budget already exist in <code>retry()</code> and
+          <code>waitForExport</code>. What is missing at scale is jitter (so parallel workers do not retry in lockstep),
+          a concurrency ceiling on upstream calls, and a circuit breaker so a degraded exchange degrades our sync
+          gracefully instead of being hammered. At 100&times;, synchronised retries across many workers are
+          indistinguishable from a denial-of-service against the source.
         </div>
       </div>
       <div class="scale-row">
@@ -931,19 +1024,21 @@
       <div class="scale-row">
         <div class="lever">Observability<small>operability</small></div>
         <div class="detail">
-          The sync log already captures duration, record counts, polls and errors — at this volume that needs to
-          become emitted metrics with alerting: queue depth, sync lag, per-entity failure rate, upstream latency
-          percentiles. Backlogs should page someone, not wait to be discovered in application logs.
+          The sync log captures duration, record counts, polls and errors, and <code>syncmetadatas</code> already
+          holds the lag signal (<code>lastSync</code>) and the liveness signal (<code>syncRunning</code>). At this
+          volume both need to become emitted metrics with alerting: queue depth, sync lag, per-entity failure rate,
+          upstream latency percentiles, and a lock held far longer than a cycle should take. Backlogs should page
+          someone, not wait to be discovered in application logs.
         </div>
       </div>
     </div>
 
     <p style="margin-top:16px; color: var(--ink-2)">
-      <b>The layering does not change.</b> External system &#8594; sync worker &#8594; local store &#8594; read API
+      <b>The layering does not change.</b> External system &#8594; sync engine &#8594; local store &#8594; read API
       &#8594; frontend is still the right shape at 100&times;, and the API contract the frontend consumes stays
-      byte-identical. What changes is the inside of two boxes: the sync worker becomes queue-based, batched and
-      rate-limited, and the storage layer becomes indexed, sharded and pre-aggregated. That the diagram survives the
-      volume increase is the point of drawing it this way.
+      byte-identical. What changes is the inside of two boxes: the sync engine moves off the request path and becomes
+      queue-based, batched and rate-limited, and the storage layer becomes indexed, sharded and pre-aggregated. That
+      the diagram survives the volume increase is the point of drawing it this way.
     </p>
   </section>
 
@@ -959,14 +1054,34 @@
         </thead>
         <tbody>
           <tr>
-            <td><b>Sync atomicity</b></td>
-            <td>Per-collection delete-and-insert with no transaction, so a mid-cycle failure can leave entities refreshed unevenly and reads during a cycle can see an empty collection.</td>
-            <td>Idempotent <code>bulkWrite</code> upserts plus a sync-version marker; no destructive window.</td>
+            <td><b>Read-your-writes</b></td>
+            <td>The request that triggers a sync is served the pre-sync data, because the middleware does not await <code>ensureDataFresh()</code>. Fresh rows appear on a later request, roughly 40&nbsp;s on. Nothing tells the UI that a refresh is in flight.</td>
+            <td>Expose <code>syncmetadatas</code> as a status endpoint so the UI can show "refreshing" and re-fetch when <code>lastSync</code> advances.</td>
           </tr>
           <tr>
-            <td><b>Retry policy</b></td>
-            <td>A failed export aborts the cycle and relies on the next tick. Job polling has no maximum attempt budget.</td>
-            <td>Per-entity retry with exponential backoff and a bounded poll budget.</td>
+            <td><b>Stale lock</b></td>
+            <td>The lock is released in both the success and failure paths, but not if the process dies mid-cycle. A crash or a redeploy during a sync leaves <code>syncRunning: true</code> permanently, and every later attempt logs "already running" and returns — sync stops silently and the only symptom is ageing data.</td>
+            <td>Stamp <code>syncStartedAt</code> when the lock is taken and let the acquire query also match locks older than a timeout, so a dead lock reclaims itself.</td>
+          </tr>
+          <tr>
+            <td><b>Nested retry on exports</b></td>
+            <td><code>waitForExport</code> is itself wrapped in <code>retry()</code>, so a failed export re-polls the <em>same</em> job ID up to three times. A job that reported <code>failed</code> stays failed, so those attempts cannot succeed — they only add delay before the cycle aborts.</td>
+            <td>Retry the poll loop's individual status calls, and retry a genuine export failure by starting a new job rather than re-reading a dead one.</td>
+          </tr>
+          <tr>
+            <td><b>Mapping prune</b></td>
+            <td><code>bulkUpsert</code> only prunes when the key is a single field, so mappings — keyed on the <code>employeeId + clientId</code> pair — are upserted but never retired. A reassigned client leaves its old mapping behind, inflating RM books and incentive fan-out.</td>
+            <td>Per-cycle <code>syncVersion</code> stamp, then delete rows not carrying the current version.</td>
+          </tr>
+          <tr>
+            <td><b>Refresh depends on traffic</b></td>
+            <td>With no scheduler, data only refreshes while someone is using the portal. After an idle weekend the first visitor sees data as old as the last visit, and the freshness alert on the System Health tab fires on the very request that starts fixing it.</td>
+            <td>Keep the on-read trigger, add a low-frequency floor (scheduled task or platform cron) so the data has a worst-case age independent of traffic.</td>
+          </tr>
+          <tr>
+            <td><b>Dead dependency</b></td>
+            <td><code>node-cron</code> is still declared in <code>internal-portal/package.json</code> although the cron and worker modules were removed.</td>
+            <td>Drop it from the manifest.</td>
           </tr>
           <tr>
             <td><b>Authentication</b></td>
@@ -990,8 +1105,8 @@
           </tr>
           <tr>
             <td><b>Dashboard fidelity</b></td>
-            <td>Some analytics dimensions (buy/sell split, segment, execution outcomes) are derived heuristically because the seeded dataset does not carry those fields.</td>
-            <td>Extend the upstream schema so these become real attributes rather than derived ones.</td>
+            <td>Some analytics dimensions (buy/sell split, segment, execution outcomes) are derived heuristically because the seeded dataset does not carry those fields. <code>/dashboard/analytics</code> also fabricates 14 days of sync logs when <code>synclogs</code> is empty, so the System Health tab is never blank on a fresh database.</td>
+            <td>Extend the upstream schema so these become real attributes, and drop the sample-log seeding once real history exists.</td>
           </tr>
         </tbody>
       </table>
